@@ -85,6 +85,7 @@
     .btn-sm.red-btn    { border-color:var(--red);    color:var(--red); }
     .btn-sm.blue-btn   { border-color:var(--blue);   color:var(--blue); }
     .btn-sm.yellow-btn { border-color:var(--yellow); color:var(--yellow); }
+    .btn-sm.purple-btn { border-color:#b794f4;       color:#b794f4; }
     .form-group { margin-bottom:16px; }
     .form-label { font-size:12px; color:var(--gray); margin-bottom:6px; display:block; }
     .form-input, .form-select {
@@ -114,11 +115,11 @@
     }
     .modal h3 { font-size:18px; margin-bottom:4px; }
     .modal-subtitle { font-size:13px; color:var(--gray); margin-bottom:16px; }
-    .modal-tabs { display:flex; gap:8px; margin-bottom:20px; }
+    .modal-tabs { display:flex; gap:6px; margin-bottom:20px; }
     .modal-tab {
-      flex:1; padding:10px; border-radius:var(--radius-sm);
+      flex:1; padding:9px 4px; border-radius:var(--radius-sm);
       border:1px solid var(--border); background:var(--bg3);
-      color:var(--gray); font-size:13px; cursor:pointer; text-align:center;
+      color:var(--gray); font-size:12px; cursor:pointer; text-align:center;
     }
     .modal-tab.active { border-color:var(--blue); color:var(--blue); background:rgba(99,179,237,.1); }
     .tab-content { display:none; }
@@ -157,6 +158,7 @@
     .section-title { font-size:13px; font-weight:700; color:var(--gray); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; margin-top:4px; }
     .empty { text-align:center; padding:40px 20px; color:var(--gray); font-size:14px; }
     .empty-icon { font-size:40px; margin-bottom:12px; }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
   </style>
 </head>
 <body>
@@ -242,18 +244,33 @@
     <h3>Editar transaccion</h3>
     <p class="modal-subtitle" id="modal-desc"></p>
     <div class="modal-tabs">
-      <button class="modal-tab active" id="tab-monto-btn" onclick="switchTab('monto')">Monto</button>
-      <button class="modal-tab" id="tab-cat-btn" onclick="switchTab('categoria')">Categoria</button>
+      <button class="modal-tab active" id="tab-monto-btn"    onclick="switchTab('monto')">💰 Monto</button>
+      <button class="modal-tab"        id="tab-cat-btn"      onclick="switchTab('categoria')">🏷️ Cat.</button>
+      <button class="modal-tab"        id="tab-fecha-btn"    onclick="switchTab('fecha')">📅 Fecha</button>
     </div>
+
+    <!-- Tab Monto -->
     <div class="tab-content active" id="tab-monto">
       <div class="form-group">
         <label class="form-label">Nuevo monto (CLP)</label>
         <input id="modal-monto" class="form-input" type="number" inputmode="numeric" placeholder="12000">
       </div>
     </div>
+
+    <!-- Tab Categoria -->
     <div class="tab-content" id="tab-categoria">
       <div class="cat-grid" id="cat-grid"></div>
     </div>
+
+    <!-- Tab Fecha -->
+    <div class="tab-content" id="tab-fecha">
+      <div class="form-group">
+        <label class="form-label">Nueva fecha</label>
+        <input id="modal-fecha" class="form-input" type="date">
+      </div>
+      <p style="font-size:12px;color:var(--gray);margin-top:-8px">Fecha actual: <span id="modal-fecha-actual"></span></p>
+    </div>
+
     <div class="modal-btns">
       <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
       <button class="btn-confirm" onclick="confirmarEdicion()">Confirmar</button>
@@ -280,7 +297,7 @@ const CATEGORIAS = [
 ];
 
 let cache = { totales: null, historial: null };
-let editando = { id: null, comercio: null, montoActual: 0, categoriaActual: '', tabActiva: 'monto', catSeleccionada: '' };
+let editando = { id: null, comercio: null, montoActual: 0, categoriaActual: '', fechaActual: '', tabActiva: 'monto', catSeleccionada: '' };
 
 function navTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -313,22 +330,21 @@ async function cargarDashboard() {
 
 function renderDashboard(d) {
   const catData = cache.historial ? calcularCategorias(cache.historial.data || []) : [];
-  let html = `
-    <div class="grid2">
-      <div class="card">
-        <div class="card-title green">Esta semana</div>
-        <div class="card-value green">${fmt(d.semana)}</div>
-        <div class="card-sub">Compras: ${fmt(d.semana_compras)}</div>
-        <div class="card-sub">Transf: ${fmt(d.semana_transf)}</div>
-        <div class="card-sub gray">${d.movimientos_semana} movimientos</div>
-      </div>
-      <div class="card">
-        <div class="card-title blue">Este mes</div>
-        <div class="card-value blue">${fmt(d.mes)}</div>
-        <div class="card-sub">Compras: ${fmt(d.mes_compras)}</div>
-        <div class="card-sub">Transf: ${fmt(d.mes_transf)}</div>
-      </div>
-    </div>`;
+  let html = '<div class="grid2">' +
+    '<div class="card">' +
+      '<div class="card-title green">Esta semana</div>' +
+      '<div class="card-value green">' + fmt(d.semana) + '</div>' +
+      '<div class="card-sub">Compras: ' + fmt(d.semana_compras) + '</div>' +
+      '<div class="card-sub">Transf: ' + fmt(d.semana_transf) + '</div>' +
+      '<div class="card-sub gray">' + d.movimientos_semana + ' movimientos</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-title blue">Este mes</div>' +
+      '<div class="card-value blue">' + fmt(d.mes) + '</div>' +
+      '<div class="card-sub">Compras: ' + fmt(d.mes_compras) + '</div>' +
+      '<div class="card-sub">Transf: ' + fmt(d.mes_transf) + '</div>' +
+    '</div>' +
+  '</div>';
 
   if (catData.length > 0) {
     const maxCat = catData[0].total;
@@ -337,8 +353,8 @@ function renderDashboard(d) {
       const pct = maxCat > 0 ? Math.round((c.total / maxCat) * 100) : 0;
       html += '<div style="margin-bottom:14px">' +
         '<div class="cat-bar">' +
-        '<span class="cat-bar-label">' + icono(c.cat) + ' ' + c.cat + '</span>' +
-        '<span class="cat-bar-val">' + fmt(c.total) + '</span>' +
+          '<span class="cat-bar-label">' + icono(c.cat) + ' ' + c.cat + '</span>' +
+          '<span class="cat-bar-val">' + fmt(c.total) + '</span>' +
         '</div>' +
         '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + pct + '%"></div></div>' +
         '</div>';
@@ -399,6 +415,7 @@ function renderHistorial(txns) {
     const catActual   = escHtml(t.categoria || '');
     const idSafe      = escHtml(t.id || '');
     const comSafe     = escHtml(t.comercio || '');
+    const fechaSafe   = escHtml(t.fecha || '');
 
     let acciones = '';
     if (t.id) {
@@ -407,8 +424,9 @@ function renderHistorial(txns) {
         acciones += '<button class="btn-sm green-btn" onclick="decision(\'' + idSafe + '\',\'APROBADA\')">Sumar</button>';
       if (t.estado !== 'IGNORADA')
         acciones += '<button class="btn-sm red-btn" onclick="decision(\'' + idSafe + '\',\'IGNORADA\')">Ignorar</button>';
-      acciones += '<button class="btn-sm blue-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'monto\')">Monto</button>';
-      acciones += '<button class="btn-sm yellow-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'categoria\')">Categoria</button>';
+      acciones += '<button class="btn-sm blue-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'' + fechaSafe + '\',\'monto\')">💰</button>';
+      acciones += '<button class="btn-sm yellow-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'' + fechaSafe + '\',\'categoria\')">🏷️</button>';
+      acciones += '<button class="btn-sm purple-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'' + fechaSafe + '\',\'fecha\')">📅</button>';
       acciones += '</div>';
     }
 
@@ -474,10 +492,17 @@ async function decision(id, estado) {
   } catch(e) { toast('Error de conexion'); }
 }
 
-function abrirEditar(id, comercio, montoActual, categoriaActual, tabInicial) {
-  editando = { id, comercio, montoActual, categoriaActual, tabActiva: tabInicial || 'monto', catSeleccionada: categoriaActual };
+function abrirEditar(id, comercio, montoActual, categoriaActual, fechaActual, tabInicial) {
+  editando = { id, comercio, montoActual, categoriaActual, fechaActual, tabActiva: tabInicial || 'monto', catSeleccionada: categoriaActual };
   document.getElementById('modal-desc').textContent = comercio + ' — $' + fmtN(montoActual);
   document.getElementById('modal-monto').value = '';
+
+  // Preparar tab fecha
+  document.getElementById('modal-fecha-actual').textContent = fechaActual || '';
+  // Convertir fecha dd/MM/yyyy HH:mm a yyyy-MM-dd para el input date
+  const fechaISO = convertirFechaParaInput(fechaActual);
+  document.getElementById('modal-fecha').value = fechaISO;
+
   renderCatGrid(categoriaActual);
   switchTab(tabInicial || 'monto');
   document.getElementById('modal-editar').classList.add('open');
@@ -486,12 +511,20 @@ function abrirEditar(id, comercio, montoActual, categoriaActual, tabInicial) {
   }
 }
 
+function convertirFechaParaInput(fechaStr) {
+  // Convierte "20/07/2026 12:00" a "2026-07-20"
+  if (!fechaStr) return '';
+  const p = fechaStr.split(' ')[0].split('/');
+  if (p.length < 3) return '';
+  return p[2] + '-' + p[1].padStart(2,'0') + '-' + p[0].padStart(2,'0');
+}
+
 function switchTab(tab) {
   editando.tabActiva = tab;
-  document.getElementById('tab-monto-btn').classList.toggle('active', tab === 'monto');
-  document.getElementById('tab-cat-btn').classList.toggle('active', tab === 'categoria');
-  document.getElementById('tab-monto').classList.toggle('active', tab === 'monto');
-  document.getElementById('tab-categoria').classList.toggle('active', tab === 'categoria');
+  ['monto','categoria','fecha'].forEach(t => {
+    document.getElementById('tab-' + t + '-btn').classList.toggle('active', t === tab);
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
 }
 
 function renderCatGrid(seleccionada) {
@@ -505,7 +538,7 @@ function renderCatGrid(seleccionada) {
 function seleccionarCat(valor) {
   editando.catSeleccionada = valor;
   document.querySelectorAll('.cat-option').forEach(el => {
-    el.classList.toggle('selected', el.textContent.trim().startsWith(valor) || el.textContent.trim().endsWith(valor));
+    el.classList.toggle('selected', el.textContent.trim().endsWith(valor));
   });
 }
 
@@ -526,13 +559,27 @@ async function confirmarEdicion() {
         setTimeout(() => cargarHistorial(), 400);
       } else { toast('Error: ' + (res.error || '')); }
     } catch(e) { toast('Error de conexion'); }
-  } else {
+
+  } else if (editando.tabActiva === 'categoria') {
     if (!editando.catSeleccionada) { toast('Selecciona una categoria'); return; }
     cerrarModal();
     try {
       const res = await api({ action:'editarCategoria', id: editando.id, categoria: editando.catSeleccionada });
       if (res.ok) {
         toast('Categoria: ' + editando.catSeleccionada);
+        cache.historial = null; cache.totales = null;
+        setTimeout(() => cargarHistorial(), 400);
+      } else { toast('Error: ' + (res.error || '')); }
+    } catch(e) { toast('Error de conexion'); }
+
+  } else if (editando.tabActiva === 'fecha') {
+    const nuevaFecha = document.getElementById('modal-fecha').value;
+    if (!nuevaFecha) { toast('Selecciona una fecha'); return; }
+    cerrarModal();
+    try {
+      const res = await api({ action:'editarFecha', id: editando.id, fecha: nuevaFecha });
+      if (res.ok) {
+        toast('Fecha actualizada');
         cache.historial = null; cache.totales = null;
         setTimeout(() => cargarHistorial(), 400);
       } else { toast('Error: ' + (res.error || '')); }
