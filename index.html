@@ -12,8 +12,8 @@
     :root {
       --bg:#0f0f1a; --bg2:#1a1a2e; --bg3:#16213e; --card:#1e2240;
       --border:#2a2f55; --green:#68d391; --blue:#63b3ed; --red:#fc8181;
-      --yellow:#f6e05e; --gray:#a0aec0; --gray2:#4a5568; --white:#ffffff;
-      --radius:16px; --radius-sm:10px;
+      --yellow:#f6e05e; --orange:#f6ad55; --gray:#a0aec0; --gray2:#4a5568;
+      --white:#ffffff; --radius:16px; --radius-sm:10px;
     }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
     body {
@@ -35,12 +35,12 @@
       display:flex; padding-bottom:env(safe-area-inset-bottom); z-index:100;
     }
     .nav-btn {
-      flex:1; padding:12px 0 10px; border:none; background:none;
-      color:var(--gray2); font-size:10px; display:flex; flex-direction:column;
-      align-items:center; gap:4px; cursor:pointer; transition:color .2s; position:relative;
+      flex:1; padding:10px 0 8px; border:none; background:none;
+      color:var(--gray2); font-size:9px; display:flex; flex-direction:column;
+      align-items:center; gap:3px; cursor:pointer; transition:color .2s; position:relative;
     }
     .nav-btn.active { color:var(--blue); }
-    .nav-btn svg { width:22px; height:22px; }
+    .nav-btn svg { width:20px; height:20px; }
     .badge {
       background:var(--red); color:var(--white); font-size:9px; font-weight:700;
       padding:2px 5px; border-radius:10px; position:absolute; top:6px;
@@ -53,20 +53,21 @@
       border-radius:var(--radius); padding:18px; margin-bottom:14px;
     }
     .card-title { font-size:10px; font-weight:700; letter-spacing:1px; color:var(--gray); margin-bottom:6px; text-transform:uppercase; }
-    .card-value { font-size:32px; font-weight:800; letter-spacing:-1px; }
+    .card-value { font-size:30px; font-weight:800; letter-spacing:-1px; }
     .card-sub   { font-size:12px; color:var(--gray); margin-top:4px; }
     .green  { color:var(--green); }
     .blue   { color:var(--blue); }
     .red    { color:var(--red); }
+    .orange { color:var(--orange); }
     .gray   { color:var(--gray); }
     .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
     .grid2 .card { margin-bottom:0; }
-    .grid2 .card-value { font-size:22px; }
+    .grid2 .card-value { font-size:20px; }
     .cat-bar { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
     .cat-bar-label { font-size:13px; flex:1; }
     .cat-bar-val { font-size:13px; font-weight:600; color:var(--green); min-width:80px; text-align:right; }
     .cat-bar-track { height:4px; background:var(--border); border-radius:2px; margin-top:4px; overflow:hidden; }
-    .cat-bar-fill { height:100%; background:linear-gradient(90deg,var(--blue),var(--green)); border-radius:2px; transition:width .5s ease; }
+    .cat-bar-fill { height:100%; background:linear-gradient(90deg,var(--blue),var(--green)); border-radius:2px; transition:width .6s ease; }
     .txn { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
     .txn:last-child { border-bottom:none; }
     .txn-icon { width:38px; height:38px; border-radius:50%; background:var(--bg3); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
@@ -102,6 +103,47 @@
     }
     .btn-primary:active { opacity:.8; }
     .btn-primary:disabled { opacity:.4; }
+
+    /* ── HISTÓRICO */
+    .hist-controls {
+      display:flex; gap:10px; align-items:center; margin-bottom:16px;
+    }
+    .hist-select {
+      flex:1; padding:12px 14px; background:var(--card);
+      border:1px solid var(--border); border-radius:var(--radius-sm);
+      color:var(--white); font-size:14px; outline:none; -webkit-appearance:none;
+    }
+    .hist-select option { background:var(--bg2); }
+    .compare-toggle {
+      padding:10px 14px; border-radius:var(--radius-sm);
+      border:1px solid var(--border); background:var(--bg3);
+      color:var(--gray); font-size:13px; cursor:pointer; white-space:nowrap;
+    }
+    .compare-toggle.active { border-color:var(--blue); color:var(--blue); background:rgba(99,179,237,.1); }
+    .compare-section { margin-top:8px; }
+    .compare-row {
+      display:flex; align-items:center; gap:8px;
+      padding:10px 0; border-bottom:1px solid var(--border);
+    }
+    .compare-row:last-child { border-bottom:none; }
+    .compare-mes   { font-size:13px; flex:1; }
+    .compare-total { font-size:13px; font-weight:700; min-width:90px; text-align:right; }
+    .compare-delta { font-size:11px; min-width:55px; text-align:right; }
+    .delta-up   { color:var(--red); }
+    .delta-down { color:var(--green); }
+    .delta-flat { color:var(--gray); }
+    .hist-summary {
+      display:grid; grid-template-columns:1fr 1fr 1fr;
+      gap:8px; margin-bottom:14px;
+    }
+    .hist-summary-item {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius-sm); padding:12px 10px; text-align:center;
+    }
+    .hist-summary-label { font-size:9px; color:var(--gray); text-transform:uppercase; letter-spacing:0.5px; }
+    .hist-summary-val   { font-size:16px; font-weight:800; margin-top:4px; }
+
+    /* ── MODAL */
     .modal-overlay {
       display:none; position:fixed; inset:0;
       background:rgba(0,0,0,.7); z-index:200; align-items:flex-end;
@@ -168,14 +210,20 @@
   <p id="ultima-actualizacion">Cargando...</p>
 </div>
 
+<!-- PÁGINAS -->
 <div id="page-dashboard" class="page active">
-  <div class="loader" id="loader-dashboard"><div class="spinner"></div>Cargando datos...</div>
+  <div class="loader" id="loader-dashboard"><div class="spinner"></div>Cargando...</div>
   <div id="content-dashboard" style="display:none"></div>
 </div>
 
 <div id="page-historial" class="page">
-  <div class="loader" id="loader-historial"><div class="spinner"></div>Cargando historial...</div>
+  <div class="loader" id="loader-historial"><div class="spinner"></div>Cargando...</div>
   <div id="content-historial" style="display:none"></div>
+</div>
+
+<div id="page-historico" class="page">
+  <div class="loader" id="loader-historico"><div class="spinner"></div>Cargando historial...</div>
+  <div id="content-historico" style="display:none"></div>
 </div>
 
 <div id="page-agregar" class="page">
@@ -190,35 +238,36 @@
       <input id="inp-comercio" class="form-input" type="text" placeholder="Ej: Copec, Jumbo...">
     </div>
     <div class="form-group">
-      <label class="form-label">Categoria (opcional)</label>
+      <label class="form-label">Categoria</label>
       <select id="inp-categoria" class="form-select">
         <option value="">Detectar automaticamente</option>
-        <option value="Supermercado">Supermercado</option>
-        <option value="Bencina">Bencina</option>
-        <option value="Restaurantes">Restaurantes</option>
-        <option value="Farmacia">Farmacia</option>
-        <option value="Vestuario">Vestuario</option>
-        <option value="Transporte">Transporte</option>
-        <option value="Suscripciones">Suscripciones</option>
-        <option value="Salud">Salud</option>
-        <option value="Otros">Otros</option>
+        <option value="Supermercado">🛒 Supermercado</option>
+        <option value="Bencina">⛽ Bencina</option>
+        <option value="Restaurantes">🍽️ Restaurantes</option>
+        <option value="Farmacia">💊 Farmacia</option>
+        <option value="Vestuario">👕 Vestuario</option>
+        <option value="Transporte">🚗 Transporte</option>
+        <option value="Suscripciones">📱 Suscripciones</option>
+        <option value="Salud">🏥 Salud</option>
+        <option value="Otros">📦 Otros</option>
       </select>
     </div>
     <div class="form-group">
       <label class="form-label">Fecha</label>
       <input id="inp-fecha" class="form-input" type="date">
     </div>
-    <button class="btn-primary" id="btn-agregar" onclick="agregarGasto()">Registrar gasto</button>
+    <button class="btn-primary" id="btn-agregar" onclick="agregarGasto()">✅ Registrar gasto</button>
   </div>
 </div>
 
+<!-- NAV -->
 <nav class="nav">
   <button class="nav-btn active" id="nav-dashboard" onclick="navTo('dashboard')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
       <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
     </svg>
-    Dashboard
+    Inicio
   </button>
   <button class="nav-btn" id="nav-historial" onclick="navTo('historial')">
     <span id="badge-pendientes" class="badge" style="display:none">0</span>
@@ -227,7 +276,13 @@
       <rect x="9" y="3" width="6" height="4" rx="1"/>
       <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
     </svg>
-    Historial
+    Movimientos
+  </button>
+  <button class="nav-btn" id="nav-historico" onclick="navTo('historico')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+    Historico
   </button>
   <button class="nav-btn" id="nav-agregar" onclick="navTo('agregar')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -244,33 +299,26 @@
     <h3>Editar transaccion</h3>
     <p class="modal-subtitle" id="modal-desc"></p>
     <div class="modal-tabs">
-      <button class="modal-tab active" id="tab-monto-btn"    onclick="switchTab('monto')">💰 Monto</button>
-      <button class="modal-tab"        id="tab-cat-btn"      onclick="switchTab('categoria')">🏷️ Cat.</button>
-      <button class="modal-tab"        id="tab-fecha-btn"    onclick="switchTab('fecha')">📅 Fecha</button>
+      <button class="modal-tab active" id="tab-monto-btn"  onclick="switchTab('monto')">💰 Monto</button>
+      <button class="modal-tab"        id="tab-cat-btn"    onclick="switchTab('categoria')">🏷️ Cat.</button>
+      <button class="modal-tab"        id="tab-fecha-btn"  onclick="switchTab('fecha')">📅 Fecha</button>
     </div>
-
-    <!-- Tab Monto -->
     <div class="tab-content active" id="tab-monto">
       <div class="form-group">
         <label class="form-label">Nuevo monto (CLP)</label>
         <input id="modal-monto" class="form-input" type="number" inputmode="numeric" placeholder="12000">
       </div>
     </div>
-
-    <!-- Tab Categoria -->
     <div class="tab-content" id="tab-categoria">
       <div class="cat-grid" id="cat-grid"></div>
     </div>
-
-    <!-- Tab Fecha -->
     <div class="tab-content" id="tab-fecha">
       <div class="form-group">
         <label class="form-label">Nueva fecha</label>
         <input id="modal-fecha" class="form-input" type="date">
       </div>
-      <p style="font-size:12px;color:var(--gray);margin-top:-8px">Fecha actual: <span id="modal-fecha-actual"></span></p>
+      <p style="font-size:12px;color:var(--gray);margin-top:-8px">Actual: <span id="modal-fecha-actual"></span></p>
     </div>
-
     <div class="modal-btns">
       <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
       <button class="btn-confirm" onclick="confirmarEdicion()">Confirmar</button>
@@ -284,66 +332,61 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbyb65JaQ1aQTxg4nd2l2aoOCq9CuPzwn1XfpwseqOZvl5wbuYrykHkl2kBM1GhHulY/exec';
 
 const CATEGORIAS = [
-  { valor:'Supermercado', icono:'🛒' },
-  { valor:'Bencina',      icono:'⛽' },
-  { valor:'Restaurantes', icono:'🍽️' },
-  { valor:'Farmacia',     icono:'💊' },
-  { valor:'Vestuario',    icono:'👕' },
-  { valor:'Transporte',   icono:'🚗' },
-  { valor:'Suscripciones',icono:'📱' },
-  { valor:'Salud',        icono:'🏥' },
-  { valor:'Transferencia',icono:'🔁' },
-  { valor:'Otros',        icono:'📦' }
+  { valor:'Supermercado', icono:'🛒' }, { valor:'Bencina',      icono:'⛽' },
+  { valor:'Restaurantes', icono:'🍽️' }, { valor:'Farmacia',     icono:'💊' },
+  { valor:'Vestuario',    icono:'👕' }, { valor:'Transporte',   icono:'🚗' },
+  { valor:'Suscripciones',icono:'📱' }, { valor:'Salud',        icono:'🏥' },
+  { valor:'Transferencia',icono:'🔁' }, { valor:'Otros',        icono:'📦' }
 ];
 
-let cache = { totales: null, historial: null };
-let editando = { id: null, comercio: null, montoActual: 0, categoriaActual: '', fechaActual: '', tabActiva: 'monto', catSeleccionada: '' };
+let cache = { totales:null, historial:null, historico:null };
+let editando = { id:null, comercio:null, montoActual:0, categoriaActual:'', fechaActual:'', tabActiva:'monto', catSeleccionada:'' };
+let historicoData = [];
+let mesSeleccionado = 0;
+let compareMode = false;
+let catComparar = '';
 
+// ── NAV
 function navTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   document.getElementById('nav-' + page).classList.add('active');
-  if (page === 'dashboard' && !cache.totales) cargarDashboard();
-  if (page === 'historial' && !cache.historial) cargarHistorial();
+  if (page === 'dashboard'  && !cache.totales)   cargarDashboard();
+  if (page === 'historial'  && !cache.historial)  cargarHistorial();
+  if (page === 'historico'  && !cache.historico)  cargarHistorico();
   if (page === 'agregar') setFechaHoy();
 }
 
 async function api(params) {
-  const url = API_URL + '?' + new URLSearchParams(params).toString();
-  const res = await fetch(url);
+  const res = await fetch(API_URL + '?' + new URLSearchParams(params).toString());
   return res.json();
 }
 
+// ── DASHBOARD
 async function cargarDashboard() {
   document.getElementById('loader-dashboard').style.display = 'block';
   document.getElementById('content-dashboard').style.display = 'none';
   try {
-    const data = await api({ action: 'totales' });
+    const data = await api({ action:'totales' });
     cache.totales = data;
     renderDashboard(data);
-    document.getElementById('ultima-actualizacion').textContent = 'Actualizado: ' + (data.actualizado || '');
-  } catch(e) {
-    document.getElementById('loader-dashboard').innerHTML = 'Error al cargar datos';
-  }
+    document.getElementById('ultima-actualizacion').textContent = 'Act: ' + (data.actualizado || '');
+  } catch(e) { document.getElementById('loader-dashboard').innerHTML = 'Error al cargar'; }
 }
 
 function renderDashboard(d) {
   const catData = cache.historial ? calcularCategorias(cache.historial.data || []) : [];
   let html = '<div class="grid2">' +
-    '<div class="card">' +
-      '<div class="card-title green">Esta semana</div>' +
-      '<div class="card-value green">' + fmt(d.semana) + '</div>' +
-      '<div class="card-sub">Compras: ' + fmt(d.semana_compras) + '</div>' +
-      '<div class="card-sub">Transf: ' + fmt(d.semana_transf) + '</div>' +
-      '<div class="card-sub gray">' + d.movimientos_semana + ' movimientos</div>' +
-    '</div>' +
-    '<div class="card">' +
-      '<div class="card-title blue">Este mes</div>' +
-      '<div class="card-value blue">' + fmt(d.mes) + '</div>' +
-      '<div class="card-sub">Compras: ' + fmt(d.mes_compras) + '</div>' +
-      '<div class="card-sub">Transf: ' + fmt(d.mes_transf) + '</div>' +
-    '</div>' +
+    '<div class="card"><div class="card-title green">Esta semana</div>' +
+    '<div class="card-value green">' + fmt(d.semana) + '</div>' +
+    '<div class="card-sub">🧾 ' + fmt(d.semana_compras) + '</div>' +
+    '<div class="card-sub">🔁 ' + fmt(d.semana_transf) + '</div>' +
+    '<div class="card-sub gray">' + d.movimientos_semana + ' mov.</div></div>' +
+    '<div class="card"><div class="card-title blue">Este mes</div>' +
+    '<div class="card-value blue">' + fmt(d.mes) + '</div>' +
+    '<div class="card-sub">🧾 ' + fmt(d.mes_compras) + '</div>' +
+    '<div class="card-sub">🔁 ' + fmt(d.mes_transf) + '</div></div>' +
   '</div>';
 
   if (catData.length > 0) {
@@ -352,17 +395,13 @@ function renderDashboard(d) {
     catData.forEach(c => {
       const pct = maxCat > 0 ? Math.round((c.total / maxCat) * 100) : 0;
       html += '<div style="margin-bottom:14px">' +
-        '<div class="cat-bar">' +
-          '<span class="cat-bar-label">' + icono(c.cat) + ' ' + c.cat + '</span>' +
-          '<span class="cat-bar-val">' + fmt(c.total) + '</span>' +
-        '</div>' +
-        '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + pct + '%"></div></div>' +
-        '</div>';
+        '<div class="cat-bar"><span class="cat-bar-label">' + icono(c.cat) + ' ' + c.cat + '</span>' +
+        '<span class="cat-bar-val">' + fmt(c.total) + '</span></div>' +
+        '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + pct + '%"></div></div></div>';
     });
     html += '</div>';
   }
-
-  html += '<button class="btn-primary" onclick="refrescarTodo()" style="background:var(--card);border:1px solid var(--border);color:var(--gray)">Actualizar</button>';
+  html += '<button class="btn-primary" onclick="refrescarTodo()" style="background:var(--card);border:1px solid var(--border);color:var(--gray)">↻ Actualizar</button>';
   document.getElementById('content-dashboard').innerHTML = html;
   document.getElementById('loader-dashboard').style.display = 'none';
   document.getElementById('content-dashboard').style.display = 'block';
@@ -370,255 +409,355 @@ function renderDashboard(d) {
 
 function calcularCategorias(txns) {
   const cats = {};
-  const ahora = new Date();
-  const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
+  const ini = new Date(); ini.setDate(1); ini.setHours(0,0,0,0);
   txns.forEach(t => {
     if (t.estado !== 'APROBADA') return;
     const f = parseFecha(t.fecha);
-    if (!f || f < inicioMes) return;
+    if (!f || f < ini) return;
     const cat = t.categoria || 'Otros';
     cats[cat] = (cats[cat] || 0) + t.monto;
   });
-  return Object.entries(cats).map(([cat, total]) => ({ cat, total })).sort((a,b) => b.total - a.total);
+  return Object.entries(cats).map(([cat,total]) => ({cat,total})).sort((a,b) => b.total-a.total);
 }
 
+// ── HISTORIAL (movimientos)
 async function cargarHistorial() {
   document.getElementById('loader-historial').style.display = 'block';
   document.getElementById('content-historial').style.display = 'none';
   try {
-    const data = await api({ action: 'historial', limite: 50 });
+    const data = await api({ action:'historial', limite:50 });
     cache.historial = data;
-    const pendientes = (data.data || []).filter(t => t.estado !== 'APROBADA' && t.estado !== 'IGNORADA').length;
+    const pend = (data.data||[]).filter(t => t.estado !== 'APROBADA' && t.estado !== 'IGNORADA').length;
     const badge = document.getElementById('badge-pendientes');
-    badge.textContent = pendientes;
-    badge.style.display = pendientes > 0 ? 'block' : 'none';
+    badge.textContent = pend; badge.style.display = pend > 0 ? 'block' : 'none';
     renderHistorial(data.data || []);
     if (cache.totales) renderDashboard(cache.totales);
-  } catch(e) {
-    document.getElementById('loader-historial').innerHTML = 'Error al cargar historial';
-  }
+  } catch(e) { document.getElementById('loader-historial').innerHTML = 'Error al cargar'; }
 }
 
 function renderHistorial(txns) {
-  if (txns.length === 0) {
+  if (!txns.length) {
     document.getElementById('content-historial').innerHTML = '<div class="empty"><div class="empty-icon">📭</div>Sin transacciones</div>';
     document.getElementById('loader-historial').style.display = 'none';
     document.getElementById('content-historial').style.display = 'block';
     return;
   }
-
   let html = '<div class="card">';
   txns.forEach(t => {
-    const estadoClass = t.estado === 'APROBADA' ? 'estado-APROBADA' : t.estado === 'IGNORADA' ? 'estado-IGNORADA' : 'estado-PENDIENTE';
-    const estadoLabel = t.estado === 'APROBADA' ? 'Sumada' : t.estado === 'IGNORADA' ? 'Ignorada' : 'Pendiente';
-    const montoColor  = t.estado === 'IGNORADA' ? 'red' : t.tipo === 'TRANSFERENCIA' ? 'blue' : 'green';
-    const catActual   = escHtml(t.categoria || '');
-    const idSafe      = escHtml(t.id || '');
-    const comSafe     = escHtml(t.comercio || '');
-    const fechaSafe   = escHtml(t.fecha || '');
-
-    let acciones = '';
+    const eC = t.estado==='APROBADA'?'estado-APROBADA':t.estado==='IGNORADA'?'estado-IGNORADA':'estado-PENDIENTE';
+    const eL = t.estado==='APROBADA'?'Sumada':t.estado==='IGNORADA'?'Ignorada':'Pendiente';
+    const mC = t.estado==='IGNORADA'?'red':t.tipo==='TRANSFERENCIA'?'blue':'green';
+    const ca = escHtml(t.categoria||''), id = escHtml(t.id||''), co = escHtml(t.comercio||''), fe = escHtml(t.fecha||'');
+    let ac = '';
     if (t.id) {
-      acciones = '<div class="txn-actions">';
-      if (t.estado !== 'APROBADA')
-        acciones += '<button class="btn-sm green-btn" onclick="decision(\'' + idSafe + '\',\'APROBADA\')">Sumar</button>';
-      if (t.estado !== 'IGNORADA')
-        acciones += '<button class="btn-sm red-btn" onclick="decision(\'' + idSafe + '\',\'IGNORADA\')">Ignorar</button>';
-      acciones += '<button class="btn-sm blue-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'' + fechaSafe + '\',\'monto\')">💰</button>';
-      acciones += '<button class="btn-sm yellow-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'' + fechaSafe + '\',\'categoria\')">🏷️</button>';
-      acciones += '<button class="btn-sm purple-btn" onclick="abrirEditar(\'' + idSafe + '\',\'' + comSafe + '\',' + t.monto + ',\'' + catActual + '\',\'' + fechaSafe + '\',\'fecha\')">📅</button>';
-      acciones += '</div>';
+      ac = '<div class="txn-actions">';
+      if (t.estado!=='APROBADA') ac += '<button class="btn-sm green-btn" onclick="decision(\''+id+'\',\'APROBADA\')">Sumar</button>';
+      if (t.estado!=='IGNORADA') ac += '<button class="btn-sm red-btn" onclick="decision(\''+id+'\',\'IGNORADA\')">Ignorar</button>';
+      ac += '<button class="btn-sm blue-btn" onclick="abrirEditar(\''+id+'\',\''+co+'\','+t.monto+',\''+ca+'\',\''+fe+'\',\'monto\')">💰</button>';
+      ac += '<button class="btn-sm yellow-btn" onclick="abrirEditar(\''+id+'\',\''+co+'\','+t.monto+',\''+ca+'\',\''+fe+'\',\'categoria\')">🏷️</button>';
+      ac += '<button class="btn-sm purple-btn" onclick="abrirEditar(\''+id+'\',\''+co+'\','+t.monto+',\''+ca+'\',\''+fe+'\',\'fecha\')">📅</button>';
+      ac += '</div>';
     }
-
-    html += '<div class="txn">' +
-      '<div class="txn-icon">' + icono(t.categoria) + '</div>' +
-      '<div class="txn-info">' +
-        '<div class="txn-comercio">' + escHtml(t.comercio || 'Sin comercio') + '</div>' +
-        '<div class="txn-meta">' + t.fecha + (t.categoria ? ' · ' + icono(t.categoria) + ' ' + t.categoria : '') + '</div>' +
-        acciones +
-      '</div>' +
-      '<div class="txn-right">' +
-        '<div class="txn-monto ' + montoColor + '">$' + fmtN(t.monto) + '</div>' +
-        '<span class="txn-estado ' + estadoClass + '">' + estadoLabel + '</span>' +
-      '</div>' +
-      '</div>';
+    html += '<div class="txn"><div class="txn-icon">'+icono(t.categoria)+'</div>' +
+      '<div class="txn-info"><div class="txn-comercio">'+escHtml(t.comercio||'Sin comercio')+'</div>' +
+      '<div class="txn-meta">'+t.fecha+(t.categoria?' · '+icono(t.categoria)+' '+t.categoria:'')+'</div>'+ac+'</div>' +
+      '<div class="txn-right"><div class="txn-monto '+mC+'">$'+fmtN(t.monto)+'</div>' +
+      '<span class="txn-estado '+eC+'">'+eL+'</span></div></div>';
   });
-  html += '</div>';
-  html += '<button class="btn-primary" onclick="cargarHistorial()" style="background:var(--card);border:1px solid var(--border);color:var(--gray)">Actualizar</button>';
-
+  html += '</div><button class="btn-primary" onclick="cargarHistorial()" style="background:var(--card);border:1px solid var(--border);color:var(--gray)">↻ Actualizar</button>';
   document.getElementById('content-historial').innerHTML = html;
   document.getElementById('loader-historial').style.display = 'none';
   document.getElementById('content-historial').style.display = 'block';
 }
 
-function setFechaHoy() {
-  const hoy = new Date();
-  document.getElementById('inp-fecha').value =
-    hoy.getFullYear() + '-' + String(hoy.getMonth()+1).padStart(2,'0') + '-' + String(hoy.getDate()).padStart(2,'0');
+// ── HISTÓRICO MENSUAL
+async function cargarHistorico() {
+  document.getElementById('loader-historico').style.display = 'block';
+  document.getElementById('content-historico').style.display = 'none';
+  try {
+    const data = await api({ action:'historico', meses:12 });
+    cache.historico = data;
+    historicoData = data.meses || [];
+    mesSeleccionado = 0;
+    compareMode = false;
+    catComparar = '';
+    renderHistorico();
+  } catch(e) { document.getElementById('loader-historico').innerHTML = 'Error al cargar historico'; }
 }
 
+function renderHistorico() {
+  if (!historicoData.length) {
+    document.getElementById('content-historico').innerHTML = '<div class="empty"><div class="empty-icon">📊</div>Sin datos historicos</div>';
+    document.getElementById('loader-historico').style.display = 'none';
+    document.getElementById('content-historico').style.display = 'block';
+    return;
+  }
+
+  const mes = historicoData[mesSeleccionado];
+
+  // Selector de mes
+  let opsMes = historicoData.map((m,i) => '<option value="'+i+'"'+(i===mesSeleccionado?' selected':'')+'>'+capitalize(m.label)+'</option>').join('');
+
+  // Categorías únicas para el comparador
+  const todasCats = [...new Set(historicoData.flatMap(m => m.categorias.map(c => c.cat)))].sort();
+  if (!catComparar && todasCats.length) catComparar = todasCats[0];
+  let opsCat = todasCats.map(c => '<option value="'+escHtml(c)+'"'+(c===catComparar?' selected':'')+'>'+icono(c)+' '+c+'</option>').join('');
+
+  let html = '<div class="hist-controls">' +
+    '<select class="hist-select" onchange="cambiarMes(this.value)">' + opsMes + '</select>' +
+    '<button class="compare-toggle'+(compareMode?' active':'')+'" onclick="toggleCompare()">📈 Comparar</button>' +
+  '</div>';
+
+  if (!compareMode) {
+    // ── VISTA MES
+    html += '<div class="hist-summary">' +
+      '<div class="hist-summary-item"><div class="hist-summary-label">Total</div><div class="hist-summary-val green">'+fmtK(mes.total)+'</div></div>' +
+      '<div class="hist-summary-item"><div class="hist-summary-label">Compras</div><div class="hist-summary-val blue">'+fmtK(mes.compras)+'</div></div>' +
+      '<div class="hist-summary-item"><div class="hist-summary-label">Mov.</div><div class="hist-summary-val gray">'+mes.movimientos+'</div></div>' +
+    '</div>';
+
+    if (mes.transferencias > 0) {
+      html += '<div class="card" style="margin-bottom:10px;padding:12px 16px">' +
+        '<span style="color:var(--gray);font-size:12px">🔁 Transferencias: </span>' +
+        '<span style="font-weight:700">'+fmt(mes.transferencias)+'</span></div>';
+    }
+
+    html += '<div class="section-title">Por categoria</div><div class="card">';
+    const maxCat = mes.categorias.length ? mes.categorias[0].total : 1;
+    mes.categorias.forEach(c => {
+      const pct = Math.round((c.total / maxCat) * 100);
+      const pctTotal = mes.total > 0 ? Math.round((c.total / mes.total) * 100) : 0;
+      html += '<div style="margin-bottom:14px">' +
+        '<div class="cat-bar">' +
+          '<span class="cat-bar-label">'+icono(c.cat)+' '+c.cat+'</span>' +
+          '<span style="font-size:11px;color:var(--gray);margin-right:6px">'+pctTotal+'%</span>' +
+          '<span class="cat-bar-val">'+fmt(c.total)+'</span>' +
+        '</div>' +
+        '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:'+pct+'%"></div></div>' +
+      '</div>';
+    });
+    if (!mes.categorias.length) html += '<p style="color:var(--gray);font-size:13px">Sin datos</p>';
+    html += '</div>';
+
+  } else {
+    // ── VISTA COMPARAR
+    html += '<div class="card" style="margin-bottom:14px">' +
+      '<div class="card-title">Categoria a comparar</div>' +
+      '<select class="hist-select" style="margin-top:8px" onchange="cambiarCatComparar(this.value)">' + opsCat + '</select>' +
+    '</div>';
+
+    const filas = historicoData.map(m => {
+      const cat = m.categorias.find(c => c.cat === catComparar);
+      return { label: m.label, clave: m.clave, total: cat ? cat.total : 0 };
+    }).reverse(); // cronológico
+
+    html += '<div class="section-title">'+icono(catComparar)+' '+catComparar+' — ultimos 12 meses</div>';
+
+    // Resumen estadístico
+    const vals = filas.filter(f => f.total > 0).map(f => f.total);
+    if (vals.length > 0) {
+      const prom = Math.round(vals.reduce((a,b) => a+b, 0) / vals.length);
+      const maxi = Math.max(...vals);
+      const mini = Math.min(...vals);
+      html += '<div class="hist-summary" style="margin-bottom:14px">' +
+        '<div class="hist-summary-item"><div class="hist-summary-label">Promedio</div><div class="hist-summary-val blue">'+fmtK(prom)+'</div></div>' +
+        '<div class="hist-summary-item"><div class="hist-summary-label">Max</div><div class="hist-summary-val red">'+fmtK(maxi)+'</div></div>' +
+        '<div class="hist-summary-item"><div class="hist-summary-label">Min</div><div class="hist-summary-val green">'+fmtK(mini)+'</div></div>' +
+      '</div>';
+    }
+
+    html += '<div class="card"><div class="compare-section">';
+    // Barra máxima para escalar
+    const maxVal = Math.max(...filas.map(f => f.total), 1);
+    filas.reverse().forEach((f, i) => {
+      const siguiente = filas[i + 1];
+      let delta = '';
+      if (siguiente && siguiente.total > 0 && f.total > 0) {
+        const diff = Math.round(((f.total - siguiente.total) / siguiente.total) * 100);
+        delta = diff > 0
+          ? '<span class="compare-delta delta-up">↑ '+diff+'%</span>'
+          : diff < 0
+            ? '<span class="compare-delta delta-down">↓ '+Math.abs(diff)+'%</span>'
+            : '<span class="compare-delta delta-flat">—</span>';
+      }
+      const pct = Math.round((f.total / maxVal) * 100);
+      const mesCorto = capitalize(f.label).replace(/\s\d{4}/,'');
+      html += '<div class="compare-row">' +
+        '<div style="flex:1">' +
+          '<div class="compare-mes">'+mesCorto+'</div>' +
+          '<div class="cat-bar-track" style="margin-top:4px;width:100%"><div class="cat-bar-fill" style="width:'+pct+'%"></div></div>' +
+        '</div>' +
+        '<span class="compare-total '+(f.total>0?'green':'gray')+'">'+(f.total>0?fmt(f.total):'—')+'</span>' +
+        delta +
+      '</div>';
+    });
+    html += '</div></div>';
+  }
+
+  html += '<button class="btn-primary" onclick="cargarHistorico()" style="margin-top:4px;background:var(--card);border:1px solid var(--border);color:var(--gray)">↻ Actualizar</button>';
+
+  document.getElementById('content-historico').innerHTML = html;
+  document.getElementById('loader-historico').style.display = 'none';
+  document.getElementById('content-historico').style.display = 'block';
+}
+
+function cambiarMes(idx) {
+  mesSeleccionado = parseInt(idx);
+  compareMode = false;
+  renderHistorico();
+}
+function toggleCompare() {
+  compareMode = !compareMode;
+  renderHistorico();
+}
+function cambiarCatComparar(val) {
+  catComparar = val;
+  renderHistorico();
+}
+
+// ── AGREGAR
+function setFechaHoy() {
+  const h = new Date();
+  document.getElementById('inp-fecha').value = h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
+}
 async function agregarGasto() {
-  const monto    = parseInt(document.getElementById('inp-monto').value || '0', 10);
+  const monto = parseInt(document.getElementById('inp-monto').value||'0',10);
   const comercio = document.getElementById('inp-comercio').value.trim();
-  const categoria= document.getElementById('inp-categoria').value;
-  const fecha    = document.getElementById('inp-fecha').value;
-  if (!monto || monto <= 0) { toast('Ingresa un monto valido'); return; }
-  if (!comercio)            { toast('Ingresa el nombre del comercio'); return; }
+  const categoria = document.getElementById('inp-categoria').value;
+  const fecha = document.getElementById('inp-fecha').value;
+  if (!monto||monto<=0) { toast('Monto invalido'); return; }
+  if (!comercio) { toast('Ingresa el comercio'); return; }
   const btn = document.getElementById('btn-agregar');
-  btn.disabled = true; btn.textContent = 'Registrando...';
+  btn.disabled=true; btn.textContent='Registrando...';
   try {
     const res = await api({ action:'agregar', monto, comercio, categoria, fecha });
     if (res.ok) {
-      toast('Gasto registrado');
-      document.getElementById('inp-monto').value = '';
-      document.getElementById('inp-comercio').value = '';
-      document.getElementById('inp-categoria').value = '';
+      toast('✅ Gasto registrado');
+      document.getElementById('inp-monto').value='';
+      document.getElementById('inp-comercio').value='';
+      document.getElementById('inp-categoria').value='';
       setFechaHoy();
-      cache.totales = null; cache.historial = null;
+      cache.totales=null; cache.historial=null; cache.historico=null;
       setTimeout(() => navTo('dashboard'), 800);
-    } else { toast('Error: ' + (res.error || 'desconocido')); }
+    } else { toast('Error: '+(res.error||'')); }
   } catch(e) { toast('Error de conexion'); }
-  finally { btn.disabled = false; btn.textContent = 'Registrar gasto'; }
+  finally { btn.disabled=false; btn.textContent='✅ Registrar gasto'; }
 }
 
+// ── DECISIÓN
 async function decision(id, estado) {
   try {
     const res = await api({ action:'decision', id, estado });
     if (res.ok) {
-      toast(estado === 'APROBADA' ? 'Sumada al total' : 'Ignorada');
-      cache.historial = null; cache.totales = null;
+      toast(estado==='APROBADA'?'✅ Sumada':'🚫 Ignorada');
+      cache.historial=null; cache.totales=null; cache.historico=null;
       setTimeout(() => cargarHistorial(), 400);
-    } else { toast('Error: ' + (res.error || '')); }
+    } else { toast('Error: '+(res.error||'')); }
   } catch(e) { toast('Error de conexion'); }
 }
 
+// ── MODAL EDITAR
 function abrirEditar(id, comercio, montoActual, categoriaActual, fechaActual, tabInicial) {
-  editando = { id, comercio, montoActual, categoriaActual, fechaActual, tabActiva: tabInicial || 'monto', catSeleccionada: categoriaActual };
+  editando = { id, comercio, montoActual, categoriaActual, fechaActual, tabActiva:tabInicial||'monto', catSeleccionada:categoriaActual };
   document.getElementById('modal-desc').textContent = comercio + ' — $' + fmtN(montoActual);
   document.getElementById('modal-monto').value = '';
-
-  // Preparar tab fecha
-  document.getElementById('modal-fecha-actual').textContent = fechaActual || '';
-  // Convertir fecha dd/MM/yyyy HH:mm a yyyy-MM-dd para el input date
-  const fechaISO = convertirFechaParaInput(fechaActual);
-  document.getElementById('modal-fecha').value = fechaISO;
-
+  document.getElementById('modal-fecha-actual').textContent = fechaActual||'';
+  document.getElementById('modal-fecha').value = convertirFechaParaInput(fechaActual);
   renderCatGrid(categoriaActual);
-  switchTab(tabInicial || 'monto');
+  switchTab(tabInicial||'monto');
   document.getElementById('modal-editar').classList.add('open');
-  if ((tabInicial || 'monto') === 'monto') {
-    setTimeout(() => document.getElementById('modal-monto').focus(), 300);
-  }
+  if ((tabInicial||'monto')==='monto') setTimeout(() => document.getElementById('modal-monto').focus(), 300);
 }
-
-function convertirFechaParaInput(fechaStr) {
-  // Convierte "20/07/2026 12:00" a "2026-07-20"
-  if (!fechaStr) return '';
-  const p = fechaStr.split(' ')[0].split('/');
+function convertirFechaParaInput(s) {
+  if (!s) return '';
+  const p = s.split(' ')[0].split('/');
   if (p.length < 3) return '';
-  return p[2] + '-' + p[1].padStart(2,'0') + '-' + p[0].padStart(2,'0');
+  return p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');
 }
-
 function switchTab(tab) {
   editando.tabActiva = tab;
   ['monto','categoria','fecha'].forEach(t => {
-    document.getElementById('tab-' + t + '-btn').classList.toggle('active', t === tab);
-    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('tab-'+t+'-btn').classList.toggle('active', t===tab);
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
   });
 }
-
-function renderCatGrid(seleccionada) {
-  const grid = document.getElementById('cat-grid');
-  grid.innerHTML = CATEGORIAS.map(c =>
-    '<button class="cat-option ' + (c.valor === seleccionada ? 'selected' : '') + '" onclick="seleccionarCat(\'' + c.valor + '\')">' +
-    '<span class="cat-option-icon">' + c.icono + '</span>' + c.valor + '</button>'
+function renderCatGrid(sel) {
+  document.getElementById('cat-grid').innerHTML = CATEGORIAS.map(c =>
+    '<button class="cat-option'+(c.valor===sel?' selected':'')+'" onclick="seleccionarCat(\''+c.valor+'\')">'+
+    '<span class="cat-option-icon">'+c.icono+'</span>'+c.valor+'</button>'
   ).join('');
 }
-
-function seleccionarCat(valor) {
-  editando.catSeleccionada = valor;
-  document.querySelectorAll('.cat-option').forEach(el => {
-    el.classList.toggle('selected', el.textContent.trim().endsWith(valor));
-  });
+function seleccionarCat(v) {
+  editando.catSeleccionada = v;
+  document.querySelectorAll('.cat-option').forEach(el => el.classList.toggle('selected', el.textContent.trim().endsWith(v)));
 }
-
-function cerrarModal() {
-  document.getElementById('modal-editar').classList.remove('open');
-}
+function cerrarModal() { document.getElementById('modal-editar').classList.remove('open'); }
 
 async function confirmarEdicion() {
-  if (editando.tabActiva === 'monto') {
-    const nuevoMonto = parseInt(document.getElementById('modal-monto').value || '0', 10);
-    if (!nuevoMonto || nuevoMonto <= 0) { toast('Monto invalido'); return; }
+  if (editando.tabActiva==='monto') {
+    const nm = parseInt(document.getElementById('modal-monto').value||'0',10);
+    if (!nm||nm<=0) { toast('Monto invalido'); return; }
     cerrarModal();
     try {
-      const res = await api({ action:'editar', id: editando.id, monto: nuevoMonto });
-      if (res.ok) {
-        toast('$' + fmtN(res.montoAnterior) + ' a $' + fmtN(res.montoNuevo));
-        cache.historial = null; cache.totales = null;
-        setTimeout(() => cargarHistorial(), 400);
-      } else { toast('Error: ' + (res.error || '')); }
+      const res = await api({ action:'editar', id:editando.id, monto:nm });
+      if (res.ok) { toast('$'+fmtN(res.montoAnterior)+' → $'+fmtN(res.montoNuevo)); refrescarCache(); }
+      else { toast('Error: '+(res.error||'')); }
     } catch(e) { toast('Error de conexion'); }
-
-  } else if (editando.tabActiva === 'categoria') {
-    if (!editando.catSeleccionada) { toast('Selecciona una categoria'); return; }
+  } else if (editando.tabActiva==='categoria') {
+    if (!editando.catSeleccionada) { toast('Selecciona categoria'); return; }
     cerrarModal();
     try {
-      const res = await api({ action:'editarCategoria', id: editando.id, categoria: editando.catSeleccionada });
-      if (res.ok) {
-        toast('Categoria: ' + editando.catSeleccionada);
-        cache.historial = null; cache.totales = null;
-        setTimeout(() => cargarHistorial(), 400);
-      } else { toast('Error: ' + (res.error || '')); }
+      const res = await api({ action:'editarCategoria', id:editando.id, categoria:editando.catSeleccionada });
+      if (res.ok) { toast('🏷️ '+editando.catSeleccionada); refrescarCache(); }
+      else { toast('Error: '+(res.error||'')); }
     } catch(e) { toast('Error de conexion'); }
-
-  } else if (editando.tabActiva === 'fecha') {
-    const nuevaFecha = document.getElementById('modal-fecha').value;
-    if (!nuevaFecha) { toast('Selecciona una fecha'); return; }
+  } else if (editando.tabActiva==='fecha') {
+    const nf = document.getElementById('modal-fecha').value;
+    if (!nf) { toast('Selecciona fecha'); return; }
     cerrarModal();
     try {
-      const res = await api({ action:'editarFecha', id: editando.id, fecha: nuevaFecha });
-      if (res.ok) {
-        toast('Fecha actualizada');
-        cache.historial = null; cache.totales = null;
-        setTimeout(() => cargarHistorial(), 400);
-      } else { toast('Error: ' + (res.error || '')); }
+      const res = await api({ action:'editarFecha', id:editando.id, fecha:nf });
+      if (res.ok) { toast('📅 Fecha actualizada'); refrescarCache(); }
+      else { toast('Error: '+(res.error||'')); }
     } catch(e) { toast('Error de conexion'); }
   }
 }
 
-function fmt(n)  { return '$' + fmtN(n); }
-function fmtN(n) { return Number(n||0).toLocaleString('es-CL'); }
-function escHtml(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+function refrescarCache() {
+  cache.historial=null; cache.totales=null; cache.historico=null;
+  setTimeout(() => cargarHistorial(), 400);
 }
+
+// ── HELPERS
+function fmt(n)   { return '$'+fmtN(n); }
+function fmtN(n)  { return Number(n||0).toLocaleString('es-CL'); }
+function fmtK(n)  {
+  n = Number(n||0);
+  if (n >= 1000000) return '$'+(n/1000000).toFixed(1)+'M';
+  if (n >= 1000)    return '$'+Math.round(n/1000)+'k';
+  return '$'+n.toLocaleString('es-CL');
+}
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function parseFecha(str) {
   if (!str) return null;
   const p = str.split(' ')[0].split('/');
-  if (p.length < 3) return null;
-  return new Date(parseInt(p[2]), parseInt(p[1])-1, parseInt(p[0]));
+  return p.length<3?null:new Date(parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0]));
 }
 function icono(cat) {
-  const map = { 'Supermercado':'🛒','Bencina':'⛽','Restaurantes':'🍽️','Farmacia':'💊',
-    'Vestuario':'👕','Transporte':'🚗','Suscripciones':'📱','Salud':'🏥','Transferencia':'🔁','Otros':'📦' };
-  return map[cat] || '💳';
+  const m={'Supermercado':'🛒','Bencina':'⛽','Restaurantes':'🍽️','Farmacia':'💊',
+    'Vestuario':'👕','Transporte':'🚗','Suscripciones':'📱','Salud':'🏥','Transferencia':'🔁','Otros':'📦'};
+  return m[cat]||'💳';
 }
-function refrescarTodo() {
-  cache.totales = null; cache.historial = null;
-  cargarDashboard(); cargarHistorial();
-}
+function capitalize(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function refrescarTodo() { cache.totales=null; cache.historial=null; cache.historico=null; cargarDashboard(); cargarHistorial(); }
 let toastTimer;
 function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
 }
-window.addEventListener('DOMContentLoaded', () => {
-  setFechaHoy();
-  cargarDashboard();
-  cargarHistorial();
-});
+window.addEventListener('DOMContentLoaded',()=>{ setFechaHoy(); cargarDashboard(); cargarHistorial(); });
 </script>
 </body>
 </html>
