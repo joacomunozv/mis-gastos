@@ -595,11 +595,101 @@ function renderHistorico() {
     html += '</div></div>';
   }
 
+  // ── GRÁFICO BARRAS últimos 6 meses
+  const ultimos6 = historicoData.slice(0, 6).reverse();
+  if (ultimos6.length > 0) {
+    html += '<div class="section-title" style="margin-top:8px">Ultimos 6 meses</div>';
+    html += '<div class="card" style="padding:16px 12px"><canvas id="grafico-barras" height="160"></canvas></div>';
+    window._grafico6 = ultimos6;
+  }
+
   html += '<button class="btn-primary" onclick="cargarHistorico()" style="margin-top:4px;background:var(--card);border:1px solid var(--border);color:var(--gray)">↻ Actualizar</button>';
 
   document.getElementById('content-historico').innerHTML = html;
   document.getElementById('loader-historico').style.display = 'none';
   document.getElementById('content-historico').style.display = 'block';
+
+  // Dibujar gráfico después de insertar en DOM
+  if (window._grafico6) {
+    setTimeout(() => dibujarGrafico('grafico-barras', window._grafico6), 50);
+  }
+}
+
+function dibujarGrafico(canvasId, meses) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  // Tamaño responsivo
+  const W = canvas.parentElement.clientWidth - 24;
+  const H = 160;
+  canvas.width  = W;
+  canvas.height = H;
+
+  const PAD_TOP    = 20;
+  const PAD_BOTTOM = 36;
+  const PAD_LEFT   = 10;
+  const PAD_RIGHT  = 10;
+  const chartH = H - PAD_TOP - PAD_BOTTOM;
+  const chartW = W - PAD_LEFT - PAD_RIGHT;
+  const n = meses.length;
+  const barW  = Math.floor(chartW / n * 0.55);
+  const gap   = Math.floor(chartW / n);
+  const maxV  = Math.max(...meses.map(m => m.total), 1);
+
+  // Fondo transparente
+  ctx.clearRect(0, 0, W, H);
+
+  // Línea guía superior
+  ctx.strokeStyle = 'rgba(42,47,85,0.8)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD_LEFT, PAD_TOP);
+  ctx.lineTo(W - PAD_RIGHT, PAD_TOP);
+  ctx.stroke();
+
+  meses.forEach((m, i) => {
+    const x       = PAD_LEFT + i * gap + (gap - barW) / 2;
+    const barH    = Math.max(4, Math.round((m.total / maxV) * chartH));
+    const y       = PAD_TOP + chartH - barH;
+    const esMesActual = i === meses.length - 1;
+
+    // Barra con gradiente
+    const grad = ctx.createLinearGradient(x, y, x, y + barH);
+    if (esMesActual) {
+      grad.addColorStop(0, '#63b3ed');
+      grad.addColorStop(1, '#3b5bdb');
+    } else {
+      grad.addColorStop(0, '#68d391');
+      grad.addColorStop(1, '#276749');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, barW, barH, [4, 4, 0, 0])
+                  : ctx.rect(x, y, barW, barH);
+    ctx.fill();
+
+    // Valor encima de la barra
+    ctx.fillStyle = esMesActual ? '#63b3ed' : '#68d391';
+    ctx.font = 'bold 9px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    const label = fmtK(m.total);
+    ctx.fillText(label, x + barW / 2, y - 4);
+
+    // Mes abajo
+    ctx.fillStyle = '#a0aec0';
+    ctx.font = '9px -apple-system, sans-serif';
+    const mesCorto = capitalize(m.label).replace(/\s\d{4}/, '').substring(0, 3);
+    ctx.fillText(mesCorto, x + barW / 2, H - PAD_BOTTOM + 14);
+
+    // Año (solo si cambia)
+    const anio = m.label.match(/\d{4}/);
+    if (anio && (i === 0 || !meses[i-1].label.includes(anio[0]))) {
+      ctx.fillStyle = '#4a5568';
+      ctx.font = '8px -apple-system, sans-serif';
+      ctx.fillText(anio[0], x + barW / 2, H - PAD_BOTTOM + 26);
+    }
+  });
 }
 
 function cambiarMes(idx) {
