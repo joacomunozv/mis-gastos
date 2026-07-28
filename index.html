@@ -450,12 +450,13 @@ function renderHistorial(txns) {
     const ca = escHtml(t.categoria||''), id = escHtml(t.id||''), co = escHtml(t.comercio||''), fe = escHtml(t.fecha||'');
     let ac = '';
     if (t.id) {
+      const dataAttrs = 'data-id="'+id+'" data-comercio="'+co+'" data-monto="'+t.monto+'" data-cat="'+ca+'" data-fecha="'+fe+'"';
       ac = '<div class="txn-actions">';
-      if (t.estado!=='APROBADA') ac += '<button class="btn-sm green-btn" onclick="decision(\''+id+'\',\'APROBADA\')">Sumar</button>';
-      if (t.estado!=='IGNORADA') ac += '<button class="btn-sm red-btn" onclick="decision(\''+id+'\',\'IGNORADA\')">Ignorar</button>';
-      ac += '<button class="btn-sm blue-btn" onclick="abrirEditar(\''+id+'\',\''+co+'\','+t.monto+',\''+ca+'\',\''+fe+'\',\'monto\')">💰</button>';
-      ac += '<button class="btn-sm yellow-btn" onclick="abrirEditar(\''+id+'\',\''+co+'\','+t.monto+',\''+ca+'\',\''+fe+'\',\'categoria\')">🏷️</button>';
-      ac += '<button class="btn-sm purple-btn" onclick="abrirEditar(\''+id+'\',\''+co+'\','+t.monto+',\''+ca+'\',\''+fe+'\',\'fecha\')">📅</button>';
+      if (t.estado!=='APROBADA') ac += '<button class="btn-sm green-btn" data-id="'+id+'" onclick="decisionBtn(this,\'APROBADA\')">Sumar</button>';
+      if (t.estado!=='IGNORADA') ac += '<button class="btn-sm red-btn" data-id="'+id+'" onclick="decisionBtn(this,\'IGNORADA\')">Ignorar</button>';
+      ac += '<button class="btn-sm blue-btn" '+dataAttrs+' onclick="editarBtn(this,\'monto\')">💰</button>';
+      ac += '<button class="btn-sm yellow-btn" '+dataAttrs+' onclick="editarBtn(this,\'categoria\')">🏷️</button>';
+      ac += '<button class="btn-sm purple-btn" '+dataAttrs+' onclick="editarBtn(this,\'fecha\')">📅</button>';
       ac += '</div>';
     }
     html += '<div class="txn"><div class="txn-icon">'+icono(t.categoria)+'</div>' +
@@ -642,6 +643,19 @@ async function agregarGasto() {
     } else { toast('Error: '+(res.error||'')); }
   } catch(e) { toast('Error de conexion'); }
   finally { btn.disabled=false; btn.textContent='✅ Registrar gasto'; }
+}
+
+// ── WRAPPERS data-attribute (evita problema de comillas en onclick)
+function editarBtn(el, tab) {
+  const id       = el.dataset.id;
+  const comercio = el.dataset.comercio;
+  const monto    = parseInt(el.dataset.monto || '0', 10);
+  const cat      = el.dataset.cat;
+  const fecha    = el.dataset.fecha;
+  abrirEditar(id, comercio, monto, cat, fecha, tab);
+}
+function decisionBtn(el, estado) {
+  decision(el.dataset.id, estado);
 }
 
 // ── DECISIÓN
