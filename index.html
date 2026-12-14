@@ -81,6 +81,9 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-top:3px}
 .chip.red{background:rgba(214,69,80,.12);color:var(--red)}
 .chip.purple{background:rgba(124,77,255,.14);color:var(--purple)}
+.chip.amber{background:rgba(217,138,0,.14);color:var(--amber)}
+.chip.gray{background:var(--chip);color:var(--muted)}
+.txn.busy{opacity:.55}
 .day{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 4px 6px;display:flex;justify-content:space-between}
 
 /* filters */
@@ -316,23 +319,36 @@ function navTo(p){
 }
 
 /* ---------- data ---------- */
+// Si llega un pedido de recarga mientras otra está en curso, se repite al terminar
+// (antes se descartaba y la pantalla quedaba con datos viejos tras sumar/ignorar).
 async function loadAll(){
-  if(S.loading)return;S.loading=true;
+  if(S.loading){S.again=true;return}
+  S.loading=true;S.again=false;
   $('btn-refresh').classList.add('spin');
-  const [tot,hist,hico,cu]=await Promise.all([
-    safe(api({action:'totales'})),safe(api({action:'historial',limite:120})),
-    safe(api({action:'historico',meses:12})),safe(api({action:'cuotas'}))
-  ]);
-  if(tot&&!tot.error)S.tot=tot;
-  if(hist&&hist.ok)S.hist=hist.data||[];
+  let tot,hist,hico,cu;
+  const todo=S.noTodo?null:await safe(api({action:'todo',limite:120,meses:12}));
+  if(todo&&todo.ok){({totales:tot,historial:hist,historico:hico,cuotas:cu}=todo)}
+  else{
+    if(todo&&todo.ok===false)S.noTodo=true;
+    [tot,hist,hico,cu]=await Promise.all([
+      safe(api({action:'totales'})),safe(api({action:'historial',limite:120})),
+      safe(api({action:'historico',meses:12})),safe(api({action:'cuotas'}))
+    ]);
+  }
+  S.loading=false;$('btn-refresh').classList.remove('spin');
+  if(S.again){loadAll();return}
+  if(tot&&!tot.error&&tot.ok!==false)S.tot=tot;
+  if(hist&&hist.ok)S.hist=(hist.data||[]).map(aplicarPendientes);
   if(hico&&hico.ok)S.hico=hico.meses||[];
   S.cuotas=(cu&&cu.ok)?cu:null;
-  S.loading=false;$('btn-refresh').classList.remove('spin');
-  if(!tot){toast('Sin conexión con el servidor')}
+  if(!tot)toast('Sin conexión con el servidor');
   $('upd').textContent=S.tot&&S.tot.actualizado?'Actualizado '+S.tot.actualizado:'';
-  const pend=S.hist.filter(t=>t.estado!=='APROBADA'&&t.estado!=='IGNORADA'&&t.estado!=='EN CUOTAS').length;
-  renderInicio();renderMov();renderCuotas();if(page==='analisis')renderAnalisis();
+  renderAll();
 }
+function renderAll(){renderInicio();renderMov();renderCuotas();if(page==='analisis')renderAnalisis()}
+// Cambios en curso: se mantienen sobre los datos que llegan del servidor hasta confirmarse
+const PEND={};
+function aplicarPendientes(t){return PEND[t.id]?Object.assign({},t,PEND[t.id]):t}
 
 /* ---------- INICIO ---------- */
 function mesActual(){return (S.hico||[]).find(m=>m.clave===claveMes())}
@@ -382,9 +398,9 @@ function renderInicio(){
 
 function txnRow(t,i){
   const est=t.estado;
-  const chip=est==='IGNORADA'?'<span class="chip red">Ignorada</span>':est==='EN CUOTAS'?'<span class="chip purple">En cuotas</span>':'';
+  const chip=t._busy?'<span class="chip gray">Guardando…</span>':est==='IGNORADA'?'<span class="chip red">Ignorada</span>':est==='EN CUOTAS'?'<span class="chip purple">En cuotas</span>':est==='APROBADA'?'':'<span class="chip amber">Pendiente</span>';
   const hora=(t.fecha||'').split(' ')[1]||'';
-  return `<button class="txn" data-i="${i}">${icoHTML(t.categoria)}
+  return `<button class="txn${t._busy?' busy':''}" data-i="${i}">${icoHTML(t.categoria)}
     <span class="tx-main"><span class="tx-t">${h(limpiarCom(t.comercio))}</span><span class="tx-s">${h(t.categoria||'Sin categoría')}${hora?' · '+hora:''}</span></span>
     <span class="tx-r"><span class="tx-a ${est==='IGNORADA'?'ign':''}">−${fmt(t.monto)}</span>${chip}</span></button>`;
 }
@@ -555,16 +571,31 @@ function renderSheet(){
   }
 }
 function pickCat(c){SH.cat=c;renderSheet()}
-async function sheetCall(params,msg){
-  closeSheet();
+// Cambio optimista: la pantalla se actualiza al instante y se revierte si el servidor falla
+async function sheetCall(params,msg,cambio){
+  const t=SH.t;closeSheet();
+  if(!t||!t.id){toast('Este movimiento no tiene ID; no se puede editar');return}
+  if(PEND[t.id]&&PEND[t.id]._busy){toast('Espera, aún se guarda el cambio anterior');return}
+  const prev=Object.assign({},t);
+  PEND[t.id]=Object.assign({_busy:true},cambio||{});
+  S.hist=S.hist.map(x=>x.id===t.id?Object.assign({},x,cambio||{},{_busy:true}):x);
+  renderAll();toast('Guardando…');
   const r=await safe(api(params));
-  if(r&&r.ok){toast(msg);loadAll()}else toast('Error: '+((r&&r.error)||'sin respuesta'));
+  delete PEND[t.id];
+  if(r&&r.ok){
+    S.hist=S.hist.map(x=>x.id===t.id?Object.assign({},x,{_busy:false}):x);
+    toast('✓ '+msg);
+  }else{
+    S.hist=S.hist.map(x=>x.id===t.id?prev:x);
+    toast('No se guardó: '+((r&&r.error)||'sin conexión'));
+  }
+  renderAll();loadAll();
 }
-function doDecision(est){sheetCall({action:'decision',id:SH.t.id,estado:est},est==='APROBADA'?'Sumada al total':'No suma al total')}
-function saveMonto(){const m=parseInt($('sh-monto').value||'0',10);if(!m||m<=0){toast('Monto inválido');return}sheetCall({action:'editar',id:SH.t.id,monto:m},'Monto actualizado')}
-function saveCat(){if(!SH.cat){toast('Selecciona una categoría');return}sheetCall({action:'editarCategoria',id:SH.t.id,categoria:SH.cat},'Categoría: '+SH.cat)}
-function saveFecha(){const f=$('sh-fecha').value;if(!f){toast('Selecciona una fecha');return}sheetCall({action:'editarFecha',id:SH.t.id,fecha:f},'Fecha actualizada')}
-function saveCuotas(){sheetCall({action:'dividir',id:SH.t.id,semanas:ST.s.sem,inicio:ST.s.ini},'Dividido en '+ST.s.sem+' cuotas')}
+function doDecision(est){sheetCall({action:'decision',id:SH.t.id,estado:est},est==='APROBADA'?'Sumada al total':'No suma al total',{estado:est})}
+function saveMonto(){const m=parseInt($('sh-monto').value||'0',10);if(!m||m<=0){toast('Monto inválido');return}sheetCall({action:'editar',id:SH.t.id,monto:m},'Monto actualizado',{monto:m})}
+function saveCat(){if(!SH.cat){toast('Selecciona una categoría');return}sheetCall({action:'editarCategoria',id:SH.t.id,categoria:SH.cat},'Categoría: '+SH.cat,{categoria:SH.cat})}
+function saveFecha(){const f=$('sh-fecha').value;if(!f){toast('Selecciona una fecha');return}const p=f.split('-');sheetCall({action:'editarFecha',id:SH.t.id,fecha:f},'Fecha actualizada',{fecha:p[2]+'/'+p[1]+'/'+p[0]+' 00:00'})}
+function saveCuotas(){sheetCall({action:'dividir',id:SH.t.id,semanas:ST.s.sem,inicio:ST.s.ini},'Dividido en '+ST.s.sem+' cuotas',{estado:'EN CUOTAS'})}
 
 /* ---------- ANALISIS ---------- */
 function renderAnalisis(){
