@@ -292,7 +292,7 @@ const CATS={
 };
 const CAT_LIST=Object.keys(CATS);
 const $=id=>document.getElementById(id);
-const S={resMes:0,hist:[],hico:[],cuotas:null,sem:[],vista:'mes',semSel:0,filtro:'todos',q:'',mes:0,cmp:false,catCmp:'',loading:false};
+const S={resMes:0,scope:(()=>{try{return localStorage.getItem('scope')||'todo'}catch(_){return 'todo'}})(),hist:[],hico:[],cuotas:null,sem:[],vista:'mes',semSel:0,filtro:'todos',q:'',mes:0,cmp:false,catCmp:'',loading:false};
 const ST={f:{sem:4,ini:'proxima'},s:{sem:4,ini:'proxima'}};
 const FM={cat:''};
 let SH={t:null,view:'detail',cat:''};
@@ -350,13 +350,15 @@ async function loadAll(){
   if(S.again){loadAll();return}
   if(tot&&!tot.error&&tot.ok!==false)S.tot=tot;
   if(hist&&hist.ok)S.hist=(hist.data||[]).map(aplicarPendientes);
-  if(hico&&hico.ok)S.hico=hico.meses||[];
+  if(hico&&hico.ok)S.hico=(hico.meses||[]).map(x=>Object.assign(x,{label:labelMes(x.clave)}));
   S.cuotas=(cu&&cu.ok)?cu:null;
   if(sem&&sem.ok)S.sem=sem.semanas||[];
   if(!tot)toast('Sin conexión con el servidor');
   $('upd').textContent=S.tot&&S.tot.actualizado?'Actualizado '+S.tot.actualizado:'';
   renderAll();
 }
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function labelMes(clave){const p=String(clave).split('-');return MESES[(+p[1]||1)-1]+' '+p[0]}
 function renderAll(){renderInicio();renderMov();renderCuotas();if(page==='analisis')renderAnalisis()}
 // Cambios en curso: se mantienen sobre los datos que llegan del servidor hasta confirmarse
 const PEND={};
@@ -373,46 +375,49 @@ function catsList(cats,total,n){
 }
 function varPct(a,b){if(!b)return '';const d=Math.round((a-b)/b*100);return `<span class="${d>0?'up':'down'}">${d>0?'↑':'↓'}${Math.abs(d)}%</span> vs mes ant.`}
 function irMov(f){S.filtro=f;navTo('mov');renderMov()}
+function setScope(v){S.scope=v;try{localStorage.setItem('scope',v)}catch(_){}renderInicio()}
+const SCOPES=[['todo','Todo'],['casa','🏠 Casa'],['personal','👤 Personal']];
+function totScope(m){if(!m)return 0;return S.scope==='casa'?(m.casa||0):S.scope==='personal'?(m.personal||0):m.total}
+function catsScope(m){if(!m)return [];if(S.scope==='todo'||!m.ambitos)return m.categorias||[];return (m.ambitos[S.scope==='casa'?'Casa':'Personal']||{}).categorias||[]}
+function enScope(t){return S.scope==='todo'||(S.scope==='casa')===(t.ambito==='Casa')}
 function renderInicio(){
   const el=$('p-inicio');const H=S.hico||[];
   if(!S.tot&&!H.length){el.innerHTML='<div class="skel"></div>';return}
   if(S.resMes>=H.length)S.resMes=0;
-  const m=H[S.resMes];const prev=H[S.resMes+1];
-  let html='';
+  const m=H[S.resMes];const prev=H[S.resMes+1];const sc=S.scope;const scF=sc==='todo'?'todos':sc;
+  const nom=sc==='casa'?'Casa':sc==='personal'?'Personal':'';
+  let html=`<div class="seg" style="margin-top:0;margin-bottom:12px;grid-template-columns:repeat(3,1fr)">${SCOPES.map(([k,l])=>`<button type="button" class="${sc===k?'on':''}" onclick="setScope('${k}')">${l}</button>`).join('')}</div>`;
   if(H.length>1)html+=`<div class="mchips">${H.slice(0,6).map((x,i)=>`<button class="fchip ${i===S.resMes?'on':''}" onclick="S.resMes=${i};renderInicio()">${cap(x.label).replace(/ \d{4}$/,'')}</button>`).join('')}</div>`;
   if(m){
-    const casa=m.casa||0,per=m.personal||0,tot=m.total||0;
-    const pc=tot?Math.round(casa/tot*100):0;
-    html+=`<div class="hero">
-      <div class="hero-top"><span>Gasto de ${h(cap(m.label))}</span><span class="pill">${m.movimientos} mov.</span></div>
+    const tot=totScope(m),pt=totScope(prev);
+    const bg=sc==='casa'?'linear-gradient(135deg,#065f46 0%,#0f9d6b 100%)':sc==='personal'?'linear-gradient(135deg,#4c1d95 0%,#7c4dff 100%)':'';
+    let sub=prev&&pt?varPct(tot,pt).replace(/class="(up|down)"/,'style="font-weight:700"'):'Resumen mensual';
+    if(sc==='todo'&&m.cuotas)sub+=' · incluye '+fmt(m.cuotas)+' en cuotas';
+    html+=`<div class="hero"${bg?` style="background:${bg}"`:''}>
+      <div class="hero-top"><span>${nom?nom+' · ':''}${h(cap(m.label))}</span><span class="pill">${sc==='todo'?m.movimientos+' mov.':(tot&&m.total?Math.round(tot/m.total*100)+'% del total':'—')}</span></div>
       <div class="hero-amt">${fmt(tot)}</div>
-      <div class="hero-sub">${prev?varPct(tot,prev.total).replace(/class="(up|down)"/,'style="font-weight:700"'):'Resumen mensual'}${m.cuotas?' · incluye '+fmt(m.cuotas)+' en cuotas':''}</div>
-      <div class="splitbar"><i style="width:${pc}%;background:#6ee7b7"></i><i style="width:${100-pc}%;background:#c4b5fd"></i></div>
-      <div class="row2" style="font-size:12px;margin-top:8px;opacity:.9"><span>🏠 Casa ${pc}%</span><span>👤 Personal ${100-pc}%</span></div>
-    </div>
-    <div class="amb">
-      <button class="ambc" style="--c:${COL_CASA}" onclick="irMov('casa')"><div class="t"><span>🏠 Casa</span><span>›</span></div><div class="v">${fmt(casa)}</div><div class="s">${prev?varPct(casa,prev.casa||0)||'—':'&nbsp;'}</div></button>
-      <button class="ambc" style="--c:${COL_PER}" onclick="irMov('personal')"><div class="t"><span>👤 Personal</span><span>›</span></div><div class="v">${fmt(per)}</div><div class="s">${prev?varPct(per,prev.personal||0)||'—':'&nbsp;'}</div></button>
-    </div>`;
+      <div class="hero-sub">${sub}</div>`;
+    if(sc==='todo'){const pc=m.total?Math.round((m.casa||0)/m.total*100):0;
+      html+=`<div class="splitbar"><i style="width:${pc}%;background:#6ee7b7"></i><i style="width:${100-pc}%;background:#c4b5fd"></i></div>
+      <div class="row2" style="font-size:12px;margin-top:8px;opacity:.9"><span>🏠 Casa ${fmtK(m.casa||0)}</span><span>👤 Personal ${fmtK(m.personal||0)}</span></div>`}
+    html+=`</div>`;
   }
-  if(S.resMes===0&&S.sem.length){const w=S.sem[0];
-    html+=`<div class="card kpi"><div><div class="k">Esta semana</div><div class="v">${fmt(w.total)}</div></div><div style="text-align:right;font-size:12px;font-weight:700;line-height:1.6"><div style="color:${COL_CASA}">🏠 ${fmt(w.casa||0)}</div><div style="color:${COL_PER}">👤 ${fmt(w.personal||0)}</div></div></div>`;
+  if(S.resMes===0&&S.sem.length){
     html+=semanasCard();
   }
   const dups=S.hist.filter(t=>t.estado==='DUPLICADO').length;
-  if(dups)html+=`<button class="card row2" style="width:100%;text-align:left" onclick="irMov('dup')"><div><div style="font-weight:700;font-size:14px">⚠️ ${dups} posible${dups>1?'s':''} duplicado${dups>1?'s':''}</div><div class="muted" style="font-size:12px;margin-top:2px">No suman. Revísalos y súmalos si son compras distintas.</div></div><span class="link">Revisar ›</span></button>`;
-  if(S.resMes===0&&S.cuotas&&S.cuotas.planes.length){
+  if(dups&&sc==='todo')html+=`<button class="card row2" style="width:100%;text-align:left" onclick="irMov('dup')"><div><div style="font-weight:700;font-size:14px">⚠️ ${dups} posible${dups>1?'s':''} duplicado${dups>1?'s':''}</div><div class="muted" style="font-size:12px;margin-top:2px">No suman. Revísalos y súmalos si son compras distintas.</div></div><span class="link">Revisar ›</span></button>`;
+  if(S.resMes===0&&sc==='todo'&&S.cuotas&&S.cuotas.planes.length){
     html+=`<button class="card row2" style="width:100%;text-align:left" onclick="navTo('cuotas')">
       <div><div class="k muted" style="font-size:12px">Cuotas pendientes</div><div style="font-size:18px;font-weight:800;margin-top:2px">${fmt(S.cuotas.comprometido)}</div></div>
       <span class="chip purple" style="font-size:12px;padding:6px 12px">Ver cuotas ›</span></button>`;
   }
-  if(m&&m.ambitos){
-    html+=`<div class="sec"><h2>🏠 Casa por categoría</h2><button class="link" onclick="irMov('casa')">Detalle</button></div><div class="card" style="margin-top:0">${catsList(m.ambitos.Casa.categorias,m.casa)}</div>`;
-    html+=`<div class="sec"><h2>👤 Personal por categoría</h2><button class="link" onclick="irMov('personal')">Detalle</button></div><div class="card" style="margin-top:0">${catsList(m.ambitos.Personal.categorias,m.personal)}</div>`;
+  if(m){
+    html+=`<div class="sec"><h2>Por categoría</h2><button class="link" onclick="irMov('${scF}')">Detalle</button></div><div class="card" style="margin-top:0">${catsList(catsScope(m),totScope(m),6)}</div>`;
   }
   if(S.resMes===0){
-    const rec=S.hist.filter(t=>t.estado!=='IGNORADA').slice(0,5);
-    html+=`<div class="sec"><h2>Últimos movimientos</h2><button class="link" onclick="irMov('todos')">Ver todos</button></div><div class="card" style="margin-top:0;padding:4px 16px">`;
+    const rec=S.hist.filter(t=>t.estado!=='IGNORADA'&&t.estado!=='DUPLICADO'&&enScope(t)).slice(0,5);
+    html+=`<div class="sec"><h2>Últimos movimientos</h2><button class="link" onclick="irMov('${scF}')">Ver todos</button></div><div class="card" style="margin-top:0;padding:4px 16px">`;
     html+=rec.length?rec.map(t=>txnRow(t,S.hist.indexOf(t))).join(''):'<div class="empty">Sin movimientos</div>';
     html+='</div>';
   }
@@ -629,18 +634,19 @@ function saveCuotas(){sheetCall({action:'dividir',id:SH.t.id,semanas:ST.s.sem,in
 
 /* ---------- SEMANAS ---------- */
 function rangoSem(s){return ddmm(s.lunes)+' – '+ddmm(s.domingo)}
-function promedioSem(){const v=S.sem.slice(1).map(s=>s.total).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
+function valSem(s){return S.scope==='casa'?(s.casa||0):S.scope==='personal'?(s.personal||0):s.total}
+function promedioSem(){const v=S.sem.slice(1).map(valSem).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
 function semanasCard(){
   if(!S.sem.length)return '';
-  const ult=S.sem.slice(0,8).slice().reverse();const mx=Math.max(...ult.map(s=>s.total),1);
-  const prom=promedioSem();const act=S.sem[0].total;const ant=S.sem[1]?S.sem[1].total:0;
+  const ult=S.sem.slice(0,8).slice().reverse();const mx=Math.max(...ult.map(valSem),1);
+  const prom=promedioSem();const act=valSem(S.sem[0]);const ant=S.sem[1]?valSem(S.sem[1]):0;
   const dif=ant?Math.round((act-ant)/ant*100):null;
   let h=`<button class="card" style="width:100%;text-align:left;display:block" onclick="S.vista='sem';S.semSel=0;navTo('analisis')">
-    <div class="row2"><div><div class="k muted" style="font-size:12px">Semana a semana</div>
-    <div style="font-size:14px;font-weight:700;margin-top:3px">Semana pasada: ${fmt(ant)}</div>${dif!==null?`<div style="font-size:12px;margin-top:2px" class="${dif>0?'up':'down'}">Esta semana vas ${dif>0?'↑':'↓'} ${Math.abs(dif)}% vs la pasada</div>`:''}</div>
+    <div class="row2"><div><div class="k muted" style="font-size:12px">Esta semana${S.scope==='casa'?' · Casa':S.scope==='personal'?' · Personal':''}</div>
+    <div style="font-size:22px;font-weight:800;letter-spacing:-.5px;margin-top:2px">${fmt(act)}</div><div style="font-size:12px;margin-top:2px" class="muted">Semana pasada ${fmt(ant)}${dif!==null?` · <span class="${dif>0?'up':'down'}">${dif>0?'↑':'↓'}${Math.abs(dif)}%</span>`:''}</div></div>
     <span class="link">Ver ›</span></div><div class="proj" style="height:96px">`;
-  ult.forEach((s,i)=>{const cur=i===ult.length-1;const ht=s.total?Math.max(6,Math.round(s.total/mx*58)):4;
-    h+=`<div class="${cur?'now':''}"><em>${fmtK(s.total)}</em><i class="${cur?'':'has'}" style="height:${ht}px;${cur?'':'opacity:.55'}"></i><span>${ddmm(s.lunes)}</span></div>`});
+  ult.forEach((s,i)=>{const cur=i===ult.length-1;const v=valSem(s);const ht=v?Math.max(6,Math.round(v/mx*58)):4;
+    h+=`<div class="${cur?'now':''}"><em>${fmtK(v)}</em><i class="${cur?'':'has'}" style="height:${ht}px;${cur?'':'opacity:.55'}"></i><span>${ddmm(s.lunes)}</span></div>`});
   h+=`</div><div class="muted" style="font-size:11px;margin-top:6px">Promedio últimas ${Math.min(11,S.sem.length-1)} semanas: <b style="color:var(--text)">${fmt(prom)}</b></div></button>`;
   return h;
 }
