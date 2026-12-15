@@ -502,7 +502,8 @@ function renderCuotas(){
         <div class="progress"><i style="width:${pct}%"></i></div>
         <div class="plan-meta"><span><b>${p.aplicadas}</b> de ${p.semanas} cuotas</span><span>Restan <b>${fmt(p.montoRestante)}</b></span></div>
         <div class="plan-meta" style="margin-top:6px"><span>${p.proxima?'Próxima: semana del '+ddmm(p.proxima.lunes):'Plan completado'}</span><span>Termina ${ddmm(p.termina)}</span></div>
-        <button class="btn danger" onclick="cancelarPlan('${h(p.id)}')">Cancelar plan</button></div>`;
+        ${p.abonado?`<div class="plan-meta" style="margin-top:6px"><span>💵 Abonado <b>${fmt(p.abonado)}</b></span><span>${p.abonos.length} abono${p.abonos.length>1?'s':''}</span></div>`:''}
+        <div style="display:flex;gap:8px"><button class="btn" style="flex:1;margin-top:12px;padding:11px;font-size:13px" onclick="abrirAbono('${h(p.id)}')">💵 Abonar</button><button class="btn danger" style="flex:1" onclick="cancelarPlan('${h(p.id)}')">Cancelar plan</button></div></div>`;
     });
   }
   html+=`<button class="btn" onclick="irAgregarCuotas()">Nueva compra en cuotas</button>`;
@@ -574,18 +575,19 @@ function renderSheet(){
       <div class="seg" style="margin-top:12px"><button type="button" class="${t.ambito==='Casa'?'on':''}" onclick="setAmbito('Casa')">🏠 Casa</button><button type="button" class="${t.ambito!=='Casa'?'on':''}" onclick="setAmbito('Personal')">👤 Personal</button></div>
       <div class="muted" style="font-size:11px;margin-top:6px;text-align:center">${t.ambitoManual?'Asignado por ti':'Asignado automáticamente'} · al cambiarlo se recuerda para este comercio</div>
       ${t.estado==='DUPLICADO'?'<div class="note" style="background:rgba(217,138,0,.12);color:var(--amber)">Coincide en monto con otra compra de ±3 días. Si es una compra distinta, tócala en “Sumar al total”.</div>':''}
-      ${enC?'<div class="note">Esta compra está dividida en cuotas semanales. Mira el plan en la pestaña Cuotas.</div>':''}
+      ${enC?notaPlan(t):''}
       <div class="actions">
         ${!enC&&t.estado!=='APROBADA'?'<button class="act green" onclick="doDecision(\'APROBADA\')"><span>✓</span>Sumar al total</button>':''}
         ${!enC&&t.estado!=='IGNORADA'?'<button class="act red" onclick="doDecision(\'IGNORADA\')"><span>⦸</span>No sumar</button>':''}
         ${!enC?'<button class="act" onclick="sheetView(\'monto\')"><span>💰</span>Editar monto</button>':''}
+        ${enC?'<button class="act green full" onclick="abrirAbono()"><span>💵</span>Abonar a la deuda</button><button class="act" onclick="sheetView(\'monto\')"><span>💰</span>Editar monto total</button>':''}
         <button class="act" onclick="sheetView('cat')"><span>🏷️</span>Cambiar categoría</button>
         <button class="act" onclick="sheetView('fecha')"><span>📅</span>Cambiar fecha</button>
         ${!enC?'<button class="act full" onclick="sheetView(\'cuotas\')"><span>📆</span>Dividir en cuotas semanales</button>':'<button class="act full" onclick="closeSheet();navTo(\'cuotas\')"><span>📆</span>Ver plan de cuotas</button>'}
       </div>`;
   }else if(SH.view==='monto'){
     b.innerHTML=`<button class="back" onclick="sheetView('detail')">‹ Volver</button>${head}
-      <label class="f">Nuevo monto (CLP)</label><input class="inp" id="sh-monto" type="number" inputmode="numeric" placeholder="${t.monto}">
+      <label class="f">${t.estado==='EN CUOTAS'?'Nuevo monto total de la compra (CLP) — las cuotas se recalculan':'Nuevo monto (CLP)'}</label><input class="inp" id="sh-monto" type="number" inputmode="numeric" placeholder="${t.monto}">
       <button class="btn" onclick="saveMonto()">Guardar monto</button>`;
     setTimeout(()=>{const e=$('sh-monto');if(e)e.focus()},250);
   }else if(SH.view==='cat'){
@@ -597,6 +599,17 @@ function renderSheet(){
     b.innerHTML=`<button class="back" onclick="sheetView('detail')">‹ Volver</button>${head}
       <label class="f">Nueva fecha</label><input class="inp" id="sh-fecha" type="date" value="${p.length>2?p[2]+'-'+p[1]+'-'+p[0]:''}">
       <button class="btn" onclick="saveFecha()">Guardar fecha</button>`;
+  }else if(SH.view==='abono'){
+    const pl=SH.plan;
+    b.innerHTML=`${SH.t.id?'<button class="back" onclick="sheetView(\'detail\')">‹ Volver</button>':''}${head}
+      <div class="sh-meta"><span class="tag">Total ${fmt(pl.monto)}</span><span class="tag">Restan ${fmt(pendientePlan(pl))}</span>${pl.abonado?`<span class="tag">Abonado ${fmt(pl.abonado)}</span>`:''}</div>
+      <label class="f">¿Cuánto abonaste? (CLP)</label><input class="inp" id="ab-monto" type="number" inputmode="numeric" placeholder="Ej: 30000" oninput="prevAbono()">
+      <div class="seg" style="margin-top:12px"><button type="button" class="${SH.modo!=='acortar'?'on':''}" onclick="SH.modo='reducir';renderSheet()">Bajar valor cuotas</button><button type="button" class="${SH.modo==='acortar'?'on':''}" onclick="SH.modo='acortar';renderSheet()">Terminar antes</button></div>
+      <div class="note" id="ab-prev" style="margin-top:12px"></div>
+      <button class="btn" onclick="guardarAbono()">Registrar abono</button>
+      ${(pl.abonos||[]).length?'<button class="btn ghost" style="margin-top:8px" onclick="deshacerAbono(\''+h(pl.id)+'\')">Deshacer último abono ('+fmt(pl.abonos[pl.abonos.length-1].monto)+')</button>':''}`;
+    const v=SH.abMonto;if(v){$('ab-monto').value=v}
+    prevAbono();setTimeout(()=>{const e=$('ab-monto');if(e&&!v)e.focus()},250);
   }else if(SH.view==='cuotas'){
     b.innerHTML=`<button class="back" onclick="sheetView('detail')">‹ Volver</button>${head}
       <div class="sh-amt" style="font-size:26px">${fmt(t.monto)}</div>${stepperHTML('s')}
@@ -630,6 +643,52 @@ function doDecision(est){sheetCall({action:'decision',id:SH.t.id,estado:est},est
 function saveMonto(){const m=parseInt($('sh-monto').value||'0',10);if(!m||m<=0){toast('Monto inválido');return}sheetCall({action:'editar',id:SH.t.id,monto:m},'Monto actualizado',{monto:m})}
 function saveCat(){if(!SH.cat){toast('Selecciona una categoría');return}sheetCall({action:'editarCategoria',id:SH.t.id,categoria:SH.cat},'Categoría: '+SH.cat,{categoria:SH.cat})}
 function saveFecha(){const f=$('sh-fecha').value;if(!f){toast('Selecciona una fecha');return}const p=f.split('-');sheetCall({action:'editarFecha',id:SH.t.id,fecha:f},'Fecha actualizada',{fecha:p[2]+'/'+p[1]+'/'+p[0]+' 00:00'})}
+/* ---------- ABONOS ---------- */
+function planDeTxn(t){return S.cuotas&&S.cuotas.planes?S.cuotas.planes.find(p=>p.txnId&&p.txnId===t.id):null}
+function notaPlan(t){const p=planDeTxn(t);
+  if(!p)return '<div class="note">Esta compra está dividida en cuotas semanales. Mira el plan en la pestaña Cuotas.</div>';
+  return `<div class="note">📆 ${p.aplicadas} de ${p.semanas} cuotas · restan <b>${fmt(p.montoRestante)}</b>${p.proxima?' · próxima '+fmt(p.proxima.monto)+' ('+ddmm(p.proxima.lunes)+')':''}${p.abonado?' · abonado '+fmt(p.abonado):''}</div>`}
+function sumarDias(ymd,d){const p=ymd.split('-').map(Number);const x=new Date(p[0],p[1]-1,p[2]+d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+// Misma lógica que el servidor (cuotasDePlan_)
+function calendarioPlan(pl,abonos){
+  const ab=abonos.filter(a=>a&&a.lunes&&+a.monto>0).sort((a,b)=>a.lunes.localeCompare(b.lunes));
+  const sem=pl.semanasOriginal||pl.semanas;let rest=pl.monto,rs=sem,cuota=Math.round(pl.monto/sem);
+  let L=ab.length&&ab[0].lunes<pl.inicio?ab[0].lunes:pl.inicio;const out=[];
+  for(let g=0;g<160&&rest>0;g++){let pago=0;
+    if(L>=pl.inicio&&rs>0){const x=rs===1?rest:Math.min(cuota,rest);pago+=x;rest-=x;rs--}
+    ab.filter(a=>a.lunes===L).forEach(a=>{const y=Math.min(+a.monto,rest);pago+=y;rest-=y;
+      if(rest<=0){rs=0;return}
+      if(a.modo==='acortar')rs=Math.max(1,Math.ceil(rest/cuota));else cuota=rs>0?Math.round(rest/rs):rest;
+      if(rs===0)rs=1});
+    if(pago>0)out.push({lunes:L,monto:pago});L=sumarDias(L,7)}
+  return out}
+function semActual(){return (S.cuotas&&S.cuotas.semanaActual)||''}
+function pendientePlan(pl){const l=semActual();return calendarioPlan(pl,pl.abonos||[]).filter(c=>c.lunes>l).reduce((a,c)=>a+c.monto,0)}
+function abrirAbono(planId){
+  const pl=planId?S.cuotas.planes.find(p=>p.id===planId):planDeTxn(SH.t);
+  if(!pl){toast('No encontré el plan; recarga la app');return}
+  if(planId){SH={t:{comercio:pl.comercio,categoria:pl.categoria,fecha:'Plan de cuotas'},view:'abono'};$('sheet').classList.add('open');$('sheet-bg').classList.add('open')}
+  SH.plan=pl;SH.modo=SH.modo||'reducir';SH.abMonto='';SH.view='abono';renderSheet()}
+function prevAbono(){
+  const e=$('ab-prev');if(!e)return;const pl=SH.plan;const l=semActual();
+  let m=parseInt(($('ab-monto')||{}).value||'0',10);SH.abMonto=m||'';
+  const pend=pendientePlan(pl);
+  if(!m||m<=0){e.innerHTML='Ingresa el monto. El abono suma como gasto de <b>esta semana</b> y descuenta de la deuda.';return}
+  if(m>pend)m=pend;
+  const fut=calendarioPlan(pl,(pl.abonos||[]).concat([{lunes:l,monto:m,modo:SH.modo}])).filter(c=>c.lunes>l);
+  if(!fut.length){e.innerHTML=`✅ Con ${fmt(m)} <b>terminas de pagar</b> la compra esta semana.`;return}
+  const vals=[...new Set(fut.map(c=>c.monto))];
+  e.innerHTML=`Quedarían <b>${fut.length} cuota${fut.length>1?'s':''}</b> de ${vals.length===1?fmt(vals[0]):fmt(fut[0].monto)+(fut.length>1?' (última '+fmt(fut[fut.length-1].monto)+')':'')}<br><span class="muted">Termina la semana del ${ddmm(fut[fut.length-1].lunes)} · esta semana sumas ${fmt(m)} extra</span>`}
+async function guardarAbono(){
+  const pl=SH.plan;const m=parseInt(($('ab-monto')||{}).value||'0',10);
+  if(!m||m<=0){toast('Monto inválido');return}
+  closeSheet();toast('Registrando abono…');
+  const r=await safe(api({action:'abonar',plan:pl.id,monto:m,modo:SH.modo||'reducir'}));
+  if(r&&r.ok){toast('✓ Abono de '+fmt(r.abonado)+' registrado');loadAll()}else toast('No se guardó: '+((r&&r.error)||'sin conexión'))}
+async function deshacerAbono(id){
+  if(!confirm('¿Eliminar el último abono de este plan?'))return;
+  closeSheet();const r=await safe(api({action:'deshacerAbono',plan:id}));
+  if(r&&r.ok){toast('Abono eliminado');loadAll()}else toast('Error: '+((r&&r.error)||'sin respuesta'))}
 function saveCuotas(){sheetCall({action:'dividir',id:SH.t.id,semanas:ST.s.sem,inicio:ST.s.ini},'Dividido en '+ST.s.sem+' cuotas',{estado:'EN CUOTAS'})}
 
 /* ---------- SEMANAS ---------- */
