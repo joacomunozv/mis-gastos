@@ -84,6 +84,16 @@ button{font-family:inherit;color:inherit;border:none;background:none;cursor:poin
 .chip.amber{background:rgba(217,138,0,.14);color:var(--amber)}
 .chip.gray{background:var(--chip);color:var(--muted)}
 .txn.busy{opacity:.55}
+.amb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ambc{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;text-align:left;border-top:4px solid var(--c)}
+.ambc .t{font-size:12px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+.ambc .v{font-size:20px;font-weight:800;letter-spacing:-.4px;margin-top:6px}
+.ambc .s{font-size:11px;margin-top:3px;color:var(--muted)}
+.splitbar{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:14px;background:rgba(255,255,255,.18)}
+.splitbar i{display:block;height:100%}
+.mchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.mchips::-webkit-scrollbar{display:none}
+.ambtag{font-size:11px}
 .day{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 4px 6px;display:flex;justify-content:space-between}
 
 /* filters */
@@ -256,7 +266,7 @@ canvas{width:100%;display:block}
 
 <nav class="tabbar">
   <button class="tab active" id="t-inicio" onclick="navTo('inicio')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Inicio</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Resumen</button>
   <button class="tab" id="t-mov" onclick="navTo('mov')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Movimientos</button>
   <button class="fab" id="t-agregar" onclick="navTo('agregar')" aria-label="Agregar">
@@ -278,11 +288,11 @@ const CATS={
   'Supermercado':['🛒','#0f9d6b'],'Bencina':['⛽','#e8590c'],'Restaurantes':['🍽️','#d6336c'],'Farmacia':['💊','#0c8599'],
   'Vestuario':['👕','#7048e8'],'Transporte':['🚗','#1971c2'],'Suscripciones':['📱','#5f3dc4'],'Salud':['🏥','#e03131'],
   'Hogar':['🏠','#a9741c'],'Entretenimiento':['🎬','#c2255c'],'Compras Online':['🛍️','#0b7285'],'Servicios':['🧾','#495057'],
-  'Transferencia':['🔁','#1c7ed6'],'Otros':['📦','#868e96']
+  'Autopistas':['🛣️','#5c7cfa'],'Transferencia':['🔁','#1c7ed6'],'Otros':['📦','#868e96']
 };
 const CAT_LIST=Object.keys(CATS);
 const $=id=>document.getElementById(id);
-const S={tot:null,hist:[],hico:[],cuotas:null,sem:[],vista:'mes',semSel:0,filtro:'todos',q:'',mes:0,cmp:false,catCmp:'',loading:false};
+const S={resMes:0,hist:[],hico:[],cuotas:null,sem:[],vista:'mes',semSel:0,filtro:'todos',q:'',mes:0,cmp:false,catCmp:'',loading:false};
 const ST={f:{sem:4,ini:'proxima'},s:{sem:4,ini:'proxima'}};
 const FM={cat:''};
 let SH={t:null,view:'detail',cat:''};
@@ -354,62 +364,72 @@ function aplicarPendientes(t){return PEND[t.id]?Object.assign({},t,PEND[t.id]):t
 
 /* ---------- INICIO ---------- */
 function mesActual(){return (S.hico||[]).find(m=>m.clave===claveMes())}
+const COL_CASA='#0f9d6b',COL_PER='#7c4dff';
+function catsList(cats,total,n){
+  if(!cats||!cats.length)return '<div class="empty" style="padding:18px">Sin gastos</div>';
+  const mx=cats[0].total||1;
+  return cats.slice(0,n||5).map(c=>{const col=cm(c.cat)[1];const pc=total?Math.round(c.total/total*100):0;
+    return `<div class="cat">${icoHTML(c.cat)}<div class="cat-main"><div class="cat-name"><span>${h(c.cat)}</span><span>${fmt(c.total)}</span></div><div class="bar"><i style="width:${Math.round(c.total/mx*100)}%;background:${col}"></i></div><div class="cat-sub">${pc}%</div></div></div>`}).join('');
+}
+function varPct(a,b){if(!b)return '';const d=Math.round((a-b)/b*100);return `<span class="${d>0?'up':'down'}">${d>0?'↑':'↓'}${Math.abs(d)}%</span> vs mes ant.`}
+function irMov(f){S.filtro=f;navTo('mov');renderMov()}
 function renderInicio(){
-  const d=S.tot;const el=$('p-inicio');
-  if(!d){el.innerHTML='<div class="skel"></div>';return}
-  const cu=d.semana_cuotas||0;
-  const ma=mesActual();const cats=ma?ma.categorias:[];const maxC=cats.length?cats[0].total:1;
-  const rec=S.hist.filter(t=>t.estado!=='IGNORADA').slice(0,5);
-  let html=`
-  <div class="hero">
-    <div class="hero-top"><span>Gasto de esta semana</span><span class="pill">Lun–Dom</span></div>
-    <div class="hero-amt">${fmt(d.semana)}</div>
-    <div class="hero-sub">${d.movimientos_semana} movimientos${cu>0?' · incluye '+fmt(cu)+' en cuotas':''}</div>
-    <div class="hero-split">
-      <div><span>Compras</span><b>${fmt(d.semana_compras)}</b></div>
-      <div><span>Transferencias</span><b>${fmt(d.semana_transf)}</b></div>
+  const el=$('p-inicio');const H=S.hico||[];
+  if(!S.tot&&!H.length){el.innerHTML='<div class="skel"></div>';return}
+  if(S.resMes>=H.length)S.resMes=0;
+  const m=H[S.resMes];const prev=H[S.resMes+1];
+  let html='';
+  if(H.length>1)html+=`<div class="mchips">${H.slice(0,6).map((x,i)=>`<button class="fchip ${i===S.resMes?'on':''}" onclick="S.resMes=${i};renderInicio()">${cap(x.label).replace(/ \d{4}$/,'')}</button>`).join('')}</div>`;
+  if(m){
+    const casa=m.casa||0,per=m.personal||0,tot=m.total||0;
+    const pc=tot?Math.round(casa/tot*100):0;
+    html+=`<div class="hero">
+      <div class="hero-top"><span>Gasto de ${h(cap(m.label))}</span><span class="pill">${m.movimientos} mov.</span></div>
+      <div class="hero-amt">${fmt(tot)}</div>
+      <div class="hero-sub">${prev?varPct(tot,prev.total).replace(/class="(up|down)"/,'style="font-weight:700"'):'Resumen mensual'}${m.cuotas?' · incluye '+fmt(m.cuotas)+' en cuotas':''}</div>
+      <div class="splitbar"><i style="width:${pc}%;background:#6ee7b7"></i><i style="width:${100-pc}%;background:#c4b5fd"></i></div>
+      <div class="row2" style="font-size:12px;margin-top:8px;opacity:.9"><span>🏠 Casa ${pc}%</span><span>👤 Personal ${100-pc}%</span></div>
     </div>
-  </div>
-  <div class="card kpi">
-    <div><div class="k">Gasto del mes</div><div class="v">${fmt(d.mes)}</div></div>
-    <div style="text-align:right"><div class="k">Compras / Transf.</div><div style="font-size:13px;font-weight:700;margin-top:4px">${fmtK(d.mes_compras)} · ${fmtK(d.mes_transf)}</div></div>
-  </div>`;
-  html+=semanasCard();
-
-  if(S.cuotas&&S.cuotas.planes.length){
+    <div class="amb">
+      <button class="ambc" style="--c:${COL_CASA}" onclick="irMov('casa')"><div class="t"><span>🏠 Casa</span><span>›</span></div><div class="v">${fmt(casa)}</div><div class="s">${prev?varPct(casa,prev.casa||0)||'—':'&nbsp;'}</div></button>
+      <button class="ambc" style="--c:${COL_PER}" onclick="irMov('personal')"><div class="t"><span>👤 Personal</span><span>›</span></div><div class="v">${fmt(per)}</div><div class="s">${prev?varPct(per,prev.personal||0)||'—':'&nbsp;'}</div></button>
+    </div>`;
+  }
+  if(S.resMes===0&&S.sem.length){const w=S.sem[0];
+    html+=`<div class="card kpi"><div><div class="k">Esta semana</div><div class="v">${fmt(w.total)}</div></div><div style="text-align:right;font-size:12px;font-weight:700;line-height:1.6"><div style="color:${COL_CASA}">🏠 ${fmt(w.casa||0)}</div><div style="color:${COL_PER}">👤 ${fmt(w.personal||0)}</div></div></div>`;
+    html+=semanasCard();
+  }
+  const dups=S.hist.filter(t=>t.estado==='DUPLICADO').length;
+  if(dups)html+=`<button class="card row2" style="width:100%;text-align:left" onclick="irMov('dup')"><div><div style="font-weight:700;font-size:14px">⚠️ ${dups} posible${dups>1?'s':''} duplicado${dups>1?'s':''}</div><div class="muted" style="font-size:12px;margin-top:2px">No suman. Revísalos y súmalos si son compras distintas.</div></div><span class="link">Revisar ›</span></button>`;
+  if(S.resMes===0&&S.cuotas&&S.cuotas.planes.length){
     html+=`<button class="card row2" style="width:100%;text-align:left" onclick="navTo('cuotas')">
-      <div><div class="k muted" style="font-size:12px">Cuotas pendientes</div><div style="font-size:18px;font-weight:800;margin-top:2px">${fmt(S.cuotas.comprometido)}</div>
-      <div class="muted" style="font-size:12px;margin-top:2px">${S.cuotas.planes.length} plan${S.cuotas.planes.length>1?'es':''} activo${S.cuotas.planes.length>1?'s':''}</div></div>
+      <div><div class="k muted" style="font-size:12px">Cuotas pendientes</div><div style="font-size:18px;font-weight:800;margin-top:2px">${fmt(S.cuotas.comprometido)}</div></div>
       <span class="chip purple" style="font-size:12px;padding:6px 12px">Ver cuotas ›</span></button>`;
   }
-
-  if(cats.length){
-    html+=`<div class="sec"><h2>Por categoría</h2><span class="muted" style="font-size:12px">este mes</span></div><div class="card" style="margin-top:0">`;
-    cats.slice(0,6).forEach(c=>{
-      const [i,col]=cm(c.cat);const pct=ma.total?Math.round(c.total/ma.total*100):0;
-      html+=`<div class="cat">${icoHTML(c.cat)}<div class="cat-main"><div class="cat-name"><span>${h(c.cat)}</span><span>${fmt(c.total)}</span></div>
-        <div class="bar"><i style="width:${Math.round(c.total/maxC*100)}%;background:${col}"></i></div><div class="cat-sub">${pct}% del mes</div></div></div>`;
-    });
+  if(m&&m.ambitos){
+    html+=`<div class="sec"><h2>🏠 Casa por categoría</h2><button class="link" onclick="irMov('casa')">Detalle</button></div><div class="card" style="margin-top:0">${catsList(m.ambitos.Casa.categorias,m.casa)}</div>`;
+    html+=`<div class="sec"><h2>👤 Personal por categoría</h2><button class="link" onclick="irMov('personal')">Detalle</button></div><div class="card" style="margin-top:0">${catsList(m.ambitos.Personal.categorias,m.personal)}</div>`;
+  }
+  if(S.resMes===0){
+    const rec=S.hist.filter(t=>t.estado!=='IGNORADA').slice(0,5);
+    html+=`<div class="sec"><h2>Últimos movimientos</h2><button class="link" onclick="irMov('todos')">Ver todos</button></div><div class="card" style="margin-top:0;padding:4px 16px">`;
+    html+=rec.length?rec.map(t=>txnRow(t,S.hist.indexOf(t))).join(''):'<div class="empty">Sin movimientos</div>';
     html+='</div>';
   }
-
-  html+=`<div class="sec"><h2>Últimos movimientos</h2><button class="link" onclick="navTo('mov')">Ver todos</button></div><div class="card" style="margin-top:0;padding:4px 16px">`;
-  html+=rec.length?rec.map(t=>txnRow(t,S.hist.indexOf(t))).join(''):'<div class="empty">Sin movimientos</div>';
-  html+='</div>';
   el.innerHTML=html;
 }
 
 function txnRow(t,i){
   const est=t.estado;
-  const chip=t._busy?'<span class="chip gray">Guardando…</span>':est==='IGNORADA'?'<span class="chip red">Ignorada</span>':est==='EN CUOTAS'?'<span class="chip purple">En cuotas</span>':est==='APROBADA'?'':'<span class="chip amber">Pendiente</span>';
+  const chip=t._busy?'<span class="chip gray">Guardando…</span>':est==='IGNORADA'?'<span class="chip red">Ignorada</span>':est==='EN CUOTAS'?'<span class="chip purple">En cuotas</span>':est==='DUPLICADO'?'<span class="chip amber">Duplicado</span>':est==='APROBADA'?'':'<span class="chip amber">Pendiente</span>';
   const hora=(t.fecha||'').split(' ')[1]||'';
   return `<button class="txn${t._busy?' busy':''}" data-i="${i}">${icoHTML(t.categoria)}
-    <span class="tx-main"><span class="tx-t">${h(limpiarCom(t.comercio))}</span><span class="tx-s">${h(t.categoria||'Sin categoría')}${hora?' · '+hora:''}</span></span>
+    <span class="tx-main"><span class="tx-t">${h(limpiarCom(t.comercio))}</span><span class="tx-s"><span class="ambtag">${t.ambito==='Casa'?'🏠':'👤'}</span> ${h(t.categoria||'Sin categoría')}${hora?' · '+hora:''}</span></span>
     <span class="tx-r"><span class="tx-a ${est==='IGNORADA'?'ign':''}">−${fmt(t.monto)}</span>${chip}</span></button>`;
 }
 
 /* ---------- MOVIMIENTOS ---------- */
-const FILTROS=[['todos','Todos'],['compras','Compras'],['transf','Transferencias'],['cuotas','En cuotas'],['ign','Ignoradas']];
+const FILTROS=[['todos','Todos'],['casa','🏠 Casa'],['personal','👤 Personal'],['compras','Compras'],['transf','Transferencias'],['cuotas','En cuotas'],['dup','Duplicadas'],['ign','Ignoradas']];
 function renderMov(){
   $('fchips').innerHTML=FILTROS.map(([k,l])=>`<button class="fchip ${S.filtro===k?'on':''}" onclick="S.filtro='${k}';renderMov()">${l}</button>`).join('');
   renderMovList();
@@ -427,6 +447,9 @@ function renderMovList(){
     if(S.filtro==='transf'&&t.tipo!=='TRANSFERENCIA')return false;
     if(S.filtro==='cuotas'&&t.estado!=='EN CUOTAS')return false;
     if(S.filtro==='ign'&&t.estado!=='IGNORADA')return false;
+    if(S.filtro==='dup'&&t.estado!=='DUPLICADO')return false;
+    if(S.filtro==='casa'&&(t.ambito!=='Casa'||t.estado==='IGNORADA'||t.estado==='DUPLICADO'))return false;
+    if(S.filtro==='personal'&&(t.ambito==='Casa'||t.estado==='IGNORADA'||t.estado==='DUPLICADO'))return false;
     if(q&&!((t.comercio||'')+' '+(t.categoria||'')).toLowerCase().includes(q))return false;
     return true;
   });
@@ -540,9 +563,12 @@ function renderSheet(){
   const t=SH.t;const b=$('sheet-body');const enC=t.estado==='EN CUOTAS';
   const head=`<div class="sh-head">${icoHTML(t.categoria,46)}<div style="min-width:0"><div class="sh-title">${h(limpiarCom(t.comercio))}</div><div class="muted" style="font-size:12px">${h(t.fecha)}</div></div></div>`;
   if(SH.view==='detail'){
-    const estTag=t.estado==='APROBADA'?'✅ Suma al total':t.estado==='IGNORADA'?'🚫 Ignorada':enC?'📆 En cuotas':'⏳ Pendiente';
+    const estTag=t.estado==='APROBADA'?'✅ Suma al total':t.estado==='IGNORADA'?'🚫 Ignorada':t.estado==='DUPLICADO'?'⚠️ Posible duplicado (no suma)':enC?'📆 En cuotas':'⏳ Pendiente';
     b.innerHTML=head+`<div class="sh-amt">${fmt(t.monto)}</div>
       <div class="sh-meta"><span class="tag">${estTag}</span><span class="tag">${cm(t.categoria)[0]} ${h(t.categoria||'Sin categoría')}</span>${t.banco?`<span class="tag">${h(t.banco)}</span>`:''}${t.medio?`<span class="tag">${h(t.medio)}</span>`:''}</div>
+      <div class="seg" style="margin-top:12px"><button type="button" class="${t.ambito==='Casa'?'on':''}" onclick="setAmbito('Casa')">🏠 Casa</button><button type="button" class="${t.ambito!=='Casa'?'on':''}" onclick="setAmbito('Personal')">👤 Personal</button></div>
+      <div class="muted" style="font-size:11px;margin-top:6px;text-align:center">${t.ambitoManual?'Asignado por ti':'Asignado automáticamente'} · al cambiarlo se recuerda para este comercio</div>
+      ${t.estado==='DUPLICADO'?'<div class="note" style="background:rgba(217,138,0,.12);color:var(--amber)">Coincide en monto con otra compra de ±3 días. Si es una compra distinta, tócala en “Sumar al total”.</div>':''}
       ${enC?'<div class="note">Esta compra está dividida en cuotas semanales. Mira el plan en la pestaña Cuotas.</div>':''}
       <div class="actions">
         ${!enC&&t.estado!=='APROBADA'?'<button class="act green" onclick="doDecision(\'APROBADA\')"><span>✓</span>Sumar al total</button>':''}
@@ -594,6 +620,7 @@ async function sheetCall(params,msg,cambio){
   }
   renderAll();loadAll();
 }
+function setAmbito(a){if(SH.t.ambito===a&&SH.t.ambitoManual)return;sheetCall({action:'editarAmbito',id:SH.t.id,ambito:a,recordar:'1'},(a==='Casa'?'🏠 Casa':'👤 Personal')+' (recordado)',{ambito:a,ambitoManual:true})}
 function doDecision(est){sheetCall({action:'decision',id:SH.t.id,estado:est},est==='APROBADA'?'Sumada al total':'No suma al total',{estado:est})}
 function saveMonto(){const m=parseInt($('sh-monto').value||'0',10);if(!m||m<=0){toast('Monto inválido');return}sheetCall({action:'editar',id:SH.t.id,monto:m},'Monto actualizado',{monto:m})}
 function saveCat(){if(!SH.cat){toast('Selecciona una categoría');return}sheetCall({action:'editarCategoria',id:SH.t.id,categoria:SH.cat},'Categoría: '+SH.cat,{categoria:SH.cat})}
@@ -627,6 +654,7 @@ function renderSemanal(el){
     <div class="hero-amt">${fmt(s.total)}</div><div class="hero-sub">${s.movimientos} movimientos${s.cuotas?' · incluye '+fmt(s.cuotas)+' en cuotas':''}</div>
     <div class="hero-split"><div><span>Compras</span><b>${fmt(s.compras)}</b></div><div><span>Transferencias</span><b>${fmt(s.transferencias)}</b></div></div></div>`;
   html+=`<div class="stats"><div class="stat"><span>vs anterior</span>${d}</div><div class="stat"><span>Promedio</span><b>${fmtK(prom)}</b></div><div class="stat"><span>vs promedio</span><b class="${s.total>prom?'up':'down'}">${prom?(s.total>prom?'+':'−')+fmtK(Math.abs(s.total-prom)):'—'}</b></div></div>`;
+  html+=`<div class="amb"><button class="ambc" style="--c:${COL_CASA}" onclick="irMov('casa')"><div class="t"><span>🏠 Casa</span><span>›</span></div><div class="v">${fmt(s.casa||0)}</div></button><button class="ambc" style="--c:${COL_PER}" onclick="irMov('personal')"><div class="t"><span>👤 Personal</span><span>›</span></div><div class="v">${fmt(s.personal||0)}</div></button></div>`;
   html+=`<div class="sec"><h2>Por categoría</h2></div><div class="card" style="margin-top:0">`;
   const mx=s.categorias.length?s.categorias[0].total:1;
   html+=s.categorias.length?s.categorias.map(c=>{const col=cm(c.cat)[1];const pc=s.total?Math.round(c.total/s.total*100):0;
@@ -656,6 +684,7 @@ function renderMensual(elA){
     <button class="fchip ${S.cmp?'on':''}" style="padding:13px 16px;flex-shrink:0" onclick="S.cmp=!S.cmp;renderAnalisis()">Comparar</button></div>`;
   if(!S.cmp){
     html+=`<div class="stats"><div class="stat"><span>Total</span><b>${fmtK(m.total)}</b></div><div class="stat"><span>Compras</span><b>${fmtK(m.compras)}</b></div><div class="stat"><span>Transf.</span><b>${fmtK(m.transferencias)}</b></div></div>`;
+    if(m.ambitos)html+=`<div class="amb"><button class="ambc" style="--c:${COL_CASA}" onclick="S.resMes=S.mes;irMov('casa')"><div class="t"><span>🏠 Casa</span><span>›</span></div><div class="v">${fmt(m.casa||0)}</div></button><button class="ambc" style="--c:${COL_PER}" onclick="S.resMes=S.mes;irMov('personal')"><div class="t"><span>👤 Personal</span><span>›</span></div><div class="v">${fmt(m.personal||0)}</div></button></div>`;
     if(m.cuotas)html+=`<div class="card row2" style="padding:12px 16px"><span class="muted" style="font-size:13px">📆 Incluye cuotas semanales</span><b>${fmt(m.cuotas)}</b></div>`;
     html+=`<div class="sec"><h2>Por categoría</h2></div><div class="card" style="margin-top:0">`;
     const mx=m.categorias.length?m.categorias[0].total:1;
